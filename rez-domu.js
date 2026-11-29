@@ -9,132 +9,175 @@
   const inlineHost = get('otevrit-dum');
   const layout = inlineHost.querySelector('.selector-layout');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const duration = 5.75;
   const chapters = {dum: 0, strecha: 30, podlazi: 100};
-  const stills = Array.from({length: 13}, (_, i) => 'assets/vyber/rez/' + String(i).padStart(2, '0') + '.webp');
+  const buttons = Array.from(layout.querySelectorAll('[data-view]'));
+  const labels = layout.querySelector('.plate-labels');
+  const outsideZones = get('outside-zones');
+  const insideZones = get('inside-zones');
+  const key = get('model-key');
+  const playLabel = get('play-label');
+  const stills = Array.from({length: 13}, (_, i) =>
+    'assets/vyber/rez/' + String(i).padStart(2, '0') + '.webp?v=60');
+  const endpoints = ['assets/vyber/dum.webp?v=60', 'assets/vyber/podlazi.webp?v=60'];
   let progress = 0;
   let mode = 'paused';
-  let fallback = false;
-  let tick = 0;
   let generation = 0;
-  let advancedAt = 0;
-  let lastTime = 0;
-  let stillClock = 0;
-  let lastStatus = '';
-  let lastPaint = '';
-  let lastPoster = poster.getAttribute('src');
+  let prepared;
+  let objectUrl;
+  let seekTarget = null;
+  let sliderFrame = 0;
+
+  function paintSlider(percent) {
+    if (range.value !== String(percent)) range.value = percent;
+    const fill = percent + '%';
+    if (range.style.getPropertyValue('--opened') !== fill) range.style.setProperty('--opened', fill);
+  }
+  function followVideo() {
+    if (mode !== 'playing') return;
+    paintSlider(Math.min(99, Math.round(100 * video.currentTime / video.duration)));
+    sliderFrame = requestAnimationFrame(followVideo);
+  }
 
   function draw() {
     const outside = progress === 0, inside = progress === 100;
-    const moving = mode !== 'paused';
-    const percent = outside ? 0 : inside ? 100 : Math.min(99, Math.max(1, Math.round(progress)));
-    const paint = [percent, outside, inside, moving, video.hidden].join('/');
-    if (paint === lastPaint) return;
-    lastPaint = paint;
-    const status = outside ? 'Pohled ze zahrad' : inside ? 'Vyberte byt přímo v podlaží' :
+    const busy = mode === 'playing' || mode === 'loading';
+    const percent = Math.round(progress);
+    const status = mode === 'loading' ? 'Načítání animace…' :
+      mode === 'error' ? 'Animaci se nepodařilo načíst. Můžete rovnou vybrat obě podlaží.' :
+      outside ? 'Pohled ze zahrad' : inside ? 'Vyberte byt přímo v podlaží' :
       progress < 29 ? 'Střecha se zvedá' : progress < 65 ? 'Patra se oddělují' : 'Pohled do dispozic';
-    const frame = outside ? 'assets/vyber/dum.webp' : inside ? 'assets/vyber/podlazi.webp' :
-      stills[Math.round(progress * 12 / 100)];
-    if (video.hidden && lastPoster !== frame) {
-      poster.src = frame;
-      lastPoster = frame;
+    if (video.hidden) {
+      const src = outside ? endpoints[0] : inside ? endpoints[1] : stills[Math.round(progress * 12 / 100)];
+      if (poster.getAttribute('src') !== src) poster.src = src;
+      if (poster.alt !== status && !busy) poster.alt = status;
     }
-    poster.alt = status;
-    range.value = percent;
-    range.style.setProperty('--opened', range.value + '%');
-    range.setAttribute('aria-valuetext', range.value + ' % · ' + status);
-    if (lastStatus !== status) { get('model-key').textContent = status; lastStatus = status; }
-    get('outside-zones').style.display = outside && !moving ? '' : 'none';
-    get('inside-zones').style.display = inside && !moving ? '' : 'none';
-    layout.querySelector('.plate-labels').hidden = !inside || moving;
-    const label = moving ? 'Pozastavit' : inside ? 'Přehrát znovu' : outside ? 'Otevřít dům' : 'Pokračovat';
-    get('play-label').textContent = label;
-    play.firstElementChild.textContent = moving ? 'Ⅱ' : inside ? '↺' : '▶';
+    paintSlider(percent);
+    range.setAttribute('aria-valuetext', percent + ' % · ' + status);
+    if (key.textContent !== status) key.textContent = status;
+    const label = mode === 'loading' ? 'Zrušit načítání' : mode === 'playing' ? 'Pozastavit' :
+      mode === 'error' ? 'Zkusit znovu' : inside ? 'Přehrát znovu' : outside ? 'Otevřít dům' : 'Pokračovat';
+    if (playLabel.textContent !== label) {
+      playLabel.textContent = label;
+      play.firstElementChild.textContent = busy ? 'Ⅱ' : inside || mode === 'error' ? '↺' : '▶';
+    }
+    outsideZones.style.display = outside && !busy ? '' : 'none';
+    insideZones.style.display = inside && !busy ? '' : 'none';
+    labels.hidden = !inside || busy;
     const active = outside ? 'dum' : inside ? 'podlazi' : progress >= 16 && progress <= 45 ? 'strecha' : '';
-    layout.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === active)));
+    for (const button of buttons) {
+      const pressed = String(button.dataset.view === active);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    }
   }
+
+  // Download the short clip before playback so a slow connection cannot interrupt the opening.
+  function prepare() {
+    if (prepared) return prepared;
+    prepared = (async () => {
+      const mobile = matchMedia('(max-width: 680px)').matches;
+      const url = 'assets/vyber/' + (mobile ? 'rez-60-mobil.mp4' : 'rez-60.mp4');
+      const endPoster = new Image();
+      endPoster.src = endpoints[1];
+      endPoster.decode().catch(() => {});
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(String(response.status));
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('Empty animation');
+      objectUrl = URL.createObjectURL(blob);
+      await new Promise((resolve, reject) => {
+        const cleanup = () => {
+          video.removeEventListener('loadeddata', loaded);
+          video.removeEventListener('error', failed);
+        };
+        const loaded = () => { cleanup(); resolve(); };
+        const failed = () => { cleanup(); reject(new Error('Video unavailable')); };
+        video.addEventListener('loadeddata', loaded);
+        video.addEventListener('error', failed);
+        video.preload = 'auto';
+        video.src = objectUrl;
+        video.load();
+      });
+    })().catch(error => {
+      prepared = undefined;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = undefined;
+      throw error;
+    });
+    return prepared;
+  }
+  function warm() { prepare().catch(() => {}); }
   function pause() {
     ++generation;
-    cancelAnimationFrame(tick);
+    cancelAnimationFrame(sliderFrame);
+    seekTarget = null;
+    if (mode === 'playing' && !video.ended) progress = Math.min(99, 100 * video.currentTime / video.duration);
     video.pause();
     mode = 'paused';
     draw();
   }
+  function applySeek() {
+    if (mode !== 'paused' || seekTarget === null || video.readyState < 2 || video.seeking) return;
+    if (Math.abs(video.currentTime - seekTarget) > 1 / 120) {
+      video.currentTime = seekTarget;
+    } else {
+      video.hidden = false;
+      seekTarget = null;
+    }
+  }
+  video.addEventListener('seeked', applySeek);
   function selectPosition(value) {
     pause();
     progress = value;
-    video.hidden = true;
-    draw();
-    if (value <= 0 || value >= 100 || fallback || video.readyState < 1) return;
-    // Keep the still visible while the decoder seeks, including on a slow connection.
-    video.currentTime = duration * value / 100;
-  }
-  video.addEventListener('seeked', () => {
-    if (!fallback && mode === 'paused' && progress > 0 && progress < 100 &&
-        Math.abs(video.currentTime - duration * progress / 100) < .06) video.hidden = false;
-  });
-  function finish() {
-    pause();
-    progress = 100;
-    video.hidden = true;
-    draw();
-  }
-  function useStills() {
-    if (mode !== 'film') return;
-    fallback = true;
-    mode = 'stills';
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-    video.hidden = true;
-    stillClock = performance.now() - duration * 10 * progress;
-    stills.forEach(src => { const image = new Image(); image.src = src; });
-    draw();
-  }
-  function advance(now) {
-    if (mode === 'paused') return;
-    if (mode === 'stills') progress = (now - stillClock) / (duration * 10);
-    else if (video.readyState >= 2 && video.currentTime > lastTime + .001) {
-      lastTime = video.currentTime;
-      advancedAt = now;
-      video.hidden = false;
-      progress = video.currentTime / duration * 100;
-    } else if (now - advancedAt > 2200) useStills();
-    if (progress >= 100) { finish(); return; }
-    draw();
-    tick = requestAnimationFrame(advance);
-  }
-  function start() {
-    pause();
-    if (progress >= 99.9) progress = 0;
-    const token = generation;
-    mode = 'film';
-    video.hidden = true;
-    advancedAt = performance.now();
-    lastTime = duration * progress / 100;
-    if (fallback) useStills();
+    if (value === 0 || value === 100) video.hidden = true;
     else {
-      if (!video.hasAttribute('src')) {
-        video.src = matchMedia('(max-width: 680px)').matches ? 'assets/vyber/dum-v-rezu-mobil.mp4' : 'assets/vyber/dum-v-rezu.mp4';
-      }
-      video.currentTime = lastTime;
-      video.play().catch(() => {
-        if (token === generation && mode === 'film') useStills();
-      });
+      const token = generation;
+      prepare().then(() => {
+        if (generation !== token) return;
+        seekTarget = value * video.duration / 100;
+        applySeek();
+      }).catch(() => {});
     }
     draw();
-    tick = requestAnimationFrame(advance);
   }
-  video.addEventListener('ended', () => { if (mode === 'film') finish(); });
-  video.addEventListener('error', () => { if (mode === 'film') useStills(); });
-  play.addEventListener('click', () => mode === 'paused' ? start() : pause());
+  async function start() {
+    pause();
+    if (progress >= 100) selectPosition(0);
+    const token = generation;
+    mode = 'loading';
+    draw();
+    try {
+      await prepare();
+      if (generation !== token) return;
+      video.currentTime = progress * video.duration / 100;
+      video.hidden = false;
+      await video.play();
+      if (generation !== token) return;
+      mode = 'playing';
+      draw();
+      followVideo();
+    } catch {
+      if (generation !== token) return;
+      mode = 'error';
+      video.hidden = true;
+      draw();
+    }
+  }
+  video.addEventListener('timeupdate', () => {
+    if (mode !== 'playing' || video.ended) return;
+    progress = Math.min(99, 100 * video.currentTime / video.duration);
+    draw();
+  });
+  video.addEventListener('ended', () => {
+    if (mode === 'playing') selectPosition(100);
+  });
+  play.addEventListener('click', () => mode === 'playing' || mode === 'loading' ? pause() : start());
   range.addEventListener('input', () => selectPosition(Number(range.value)));
-  layout.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
-    if (button.dataset.view === 'podlazi' && !reduced.matches && progress < 100) start();
-    else selectPosition(chapters[button.dataset.view]);
-  }));
+  buttons.forEach(button => button.addEventListener('click', () => selectPosition(chapters[button.dataset.view])));
+  document.querySelectorAll('[data-open-house], #rez-play, #rez-progress').forEach(control => {
+    control.addEventListener('pointerenter', () => { if (!reduced.matches) warm(); }, {once:true});
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && mode !== 'paused') pause();
+    if (document.hidden && (mode === 'loading' || mode === 'playing')) pause();
   });
 
   function openTheatre(playFromStart) {

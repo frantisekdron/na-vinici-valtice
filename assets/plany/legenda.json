@@ -1,0 +1,194 @@
+{
+  "1-np": [
+    {
+      "cislo": "01",
+      "nazev": "Zádveří"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Samostatné WC"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Pokoj do ulice"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Pokoj do zahrady I"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Pokoj do zahrady II"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Schodiště"
+    }
+  ],
+  "1-pp": [
+    {
+      "cislo": "01",
+      "nazev": "Schodiště"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Hala"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Obývací část"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Jídelna"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Kuchyň"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Koupelna s WC"
+    },
+    {
+      "cislo": "07",
+      "nazev": "Technická místnost"
+    },
+    {
+      "cislo": "08",
+      "nazev": "Sklad"
+    },
+    {
+      "cislo": "09",
+      "nazev": "Terasa"
+    }
+  ],
+  "2-np": [
+    {
+      "cislo": "01",
+      "nazev": "Zádveří"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Samostatné WC"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Pokoj do ulice"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Pokoj do zahrady I"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Pokoj do zahrady II"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Schodiště"
+    }
+  ],
+  "2-pp": [
+    {
+      "cislo": "01",
+      "nazev": "Schodiště"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Hala"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Obývací část"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Jídelna"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Kuchyň"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Koupelna s WC"
+    },
+    {
+      "cislo": "07",
+      "nazev": "Technická místnost"
+    },
+    {
+      "cislo": "08",
+      "nazev": "Sklad"
+    },
+    {
+      "cislo": "09",
+      "nazev": "Terasa"
+    }
+  ],
+  "3-np": [
+    {
+      "cislo": "01",
+      "nazev": "Zádveří"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Samostatné WC"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Pokoj do ulice"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Pokoj do zahrady I"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Pokoj do zahrady II"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Schodiště"
+    }
+  ],
+  "3-pp": [
+    {
+      "cislo": "01",
+      "nazev": "Schodiště"
+    },
+    {
+      "cislo": "02",
+      "nazev": "Hala"
+    },
+    {
+      "cislo": "03",
+      "nazev": "Obývací část"
+    },
+    {
+      "cislo": "04",
+      "nazev": "Jídelna"
+    },
+    {
+      "cislo": "05",
+      "nazev": "Kuchyň"
+    },
+    {
+      "cislo": "06",
+      "nazev": "Koupelna s WC"
+    },
+    {
+      "cislo": "07",
+      "nazev": "Technická místnost"
+    },
+    {
+      "cislo": "08",
+      "nazev": "Sklad"
+    },
+    {
+      "cislo": "09",
+      "nazev": "Terasa"
+    }
+  ]
+}

@@ -174,7 +174,7 @@
 /* The entry on the garden photograph and the large cutaway share a single model. */
 .hero-plate .photo-open { cursor: pointer; }
 .hero-cutaway { position: absolute; bottom: clamp(15px,2.8vw,43px); left: clamp(14px,2.4vw,38px); padding: 6px 15px 6px 6px; display: flex; align-items: center; gap: 13px; color: #fff5df; background: #26342cf5; box-shadow: 0 4px 20px #1c201d40; border: 1px solid #d9c99d99; text-align: left; }
-.cutaway-thumbnail { width: clamp(56px,6vw,92px); aspect-ratio: 1.42; background: url('assets/vyber/rez/12.webp') center / cover; }
+.cutaway-thumbnail { width: clamp(56px,6vw,92px); aspect-ratio: 1.42; background: url('assets/nahledy/rez-mini.webp') center / cover; }
 .hero-cutaway small { display: block; color: #f1d69e; text-transform: uppercase; font: 650 .62rem/1.5 var(--sans); letter-spacing: .1em; }
 .hero-cutaway strong { font: 400 clamp(20px,2.1vw,34px)/1.05 var(--serif); letter-spacing: -.035em; }
 .hero-cutaway b { font-size: 1.05rem; font-weight: 450; }

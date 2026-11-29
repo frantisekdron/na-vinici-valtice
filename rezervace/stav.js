@@ -24,7 +24,7 @@
       document.dispatchEvent(new CustomEvent('na-vinici-byty',{detail:units}));
     } catch {
       document.querySelectorAll('[data-dostupnost]').forEach(el => {
-        el.textContent='Ověřit u makléře';delete el.dataset.stav;
+        if (!el.dataset.stav) el.textContent='Ověřit u makléře';
       });
     } finally { running = false; }
   }

@@ -30,8 +30,10 @@ function showSlide(number) {
 byId('hprev').onclick = () => { heroUsed = true; showSlide(slide - 1); };
 byId('hnext').onclick = () => { heroUsed = true; showSlide(slide + 1); };
 function preferredHero(content) {
-  const index = slides.findIndex(s => content?.hero === 'assets/' + s[0] + '.webp');
-  if (index >= 0 && !heroUsed) showSlide(index);
+  if (!content || heroUsed) return;
+  const preferred = slides.findIndex(s => content.hero === 'assets/' + s[0] + '.webp');
+  const index = preferred < 0 ? 0 : preferred;
+  if (slide !== index) showSlide(index);
 }
 document.addEventListener('na-vinici-obsah', event => preferredHero(event.detail));
 preferredHero(window.naViniciObsah);
@@ -75,9 +77,11 @@ const floors = {
   np: ['Vstup', 'a pokoje.', 'Z ulice vstoupíte do zádveří. Na tomto podlaží jsou tři pokoje a samostatné WC. Schodiště vede dolů do společného obytného prostoru.', 'vstupní podlaží'],
   pp: ['Život', 'u zahrady.', 'Obývací pokoj s jídelnou a kuchyní se otevírá na terasu. Na stejném podlaží je koupelna s vanou a WC a technická místnost.', 'zahradní podlaží']
 };
-const initialFlat = new URL(location.href).searchParams.get('byt');
+const initialSelection = new URLSearchParams(location.search);
+const initialFlat = initialSelection.get('byt');
 let flat = ['1','2','3'].includes(initialFlat) ? Number(initialFlat) : 1;
-let floor = 'np', legends, drawnGallery = 0;
+let floor = initialSelection.get('podlazi') === 'pp' ? 'pp' : 'np';
+let legends, drawnGallery = 0;
 function updateReserveLink() {
   const status = document.querySelector('[data-dostupnost="' + flat + '"]').dataset.stav;
   const closed = ['Rezervováno', 'Prodáno'].includes(status), link = byId('reserve-choice');
@@ -103,7 +107,10 @@ function drawGallery() {
     const figure = button.closest('figure'), room = figure.querySelector('strong').textContent;
     const image = button.querySelector('img');
     image.alt = room + ' · Byt ' + flat + ' · ' + label;
-    image.src = 'assets/interiery/byt-' + flat + '-' + button.dataset.room + '.webp';
+    const name = 'byt-' + flat + '-' + button.dataset.room + '.webp';
+    const original = 'assets/interiery/' + name;
+    image.srcset = 'assets/nahledy/' + name + ' 640w, ' + original + (flat === 3 ? ' 960w' : ' 1600w');
+    image.src = original;
     button.setAttribute('aria-label', 'Zvětšit obrázek · ' + image.alt);
     figure.querySelector('.vis-type').textContent = label;
   });
@@ -131,18 +138,23 @@ function drawFlat() {
   drawLegend();
   updateReserveLink();
 }
+function rememberSelection(anchor) {
+  const target = new URL(location.href);
+  target.searchParams.set('byt', flat);
+  if (floor === 'pp') target.searchParams.set('podlazi', 'pp');
+  else target.searchParams.delete('podlazi');
+  target.hash = anchor;
+  history.replaceState(null, '', target);
+}
 function pickFlat(number, level) {
   flat = Number(number);
   if (level) floor = level;
   drawFlat();
-  const target = new URL(location.href);
-  target.searchParams.set('byt', flat);
-  target.hash = 'byty';
-  history.replaceState(null, '', target);
+  rememberSelection('byty');
 }
 document.addEventListener('na-vinici-byty', updateReserveLink);
 document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => pickFlat(b.dataset.flat)));
-document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => { floor = b.dataset.floor; drawFlat(); }));
+document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => { floor = b.dataset.floor; drawFlat(); rememberSelection('detail'); }));
 document.querySelectorAll('[data-pick]').forEach(hit => {
   hit.addEventListener('click', () => pickFlat(hit.dataset.pick, hit.dataset.level));
   hit.addEventListener('keydown', event => {
@@ -162,7 +174,10 @@ let start, places, mapLoaded=false;
 function showPlace() {
  const place=places?.[Number(poi.value)];if(!place)return;
  byId('walk-time').textContent=place.pesky_min+' min';byId('drive-time').textContent=place.autem_min+' min';
- const end=[place.lat,place.lon];byId('route').href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route='+encodeURIComponent(start.join(',')+';'+end.join(','));
+ const end=[place.lat,place.lon];
+ const coordinates=encodeURIComponent(start.join(',')+';'+end.join(','));
+ byId('route').href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route='+coordinates;
+ byId('drive-route').href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+coordinates;
  if(mapLoaded){
   const xpad=Math.max(.003,Math.abs(end[1]-start[1])*.17),ypad=Math.max(.002,Math.abs(end[0]-start[0])*.22);
   const box=[Math.min(start[1],end[1])-xpad,Math.min(start[0],end[0])-ypad,Math.max(start[1],end[1])+xpad,Math.max(start[0],end[0])+ypad];
@@ -175,5 +190,21 @@ fetch('assets/poi.json').then(r=>{if(!r.ok)throw new Error();return r.json();}).
 }).catch(()=>{poi.disabled=true;});
 poi.addEventListener('change',showPlace);
 mapButton.addEventListener('click',()=>{
- mapLoaded=true;map.hidden=false;mapButton.hidden=true;map.src=map.dataset.src;showPlace();
+ mapLoaded=true;map.hidden=false;mapButton.hidden=true;
+ if (places) showPlace(); else map.src=map.dataset.src;
 });
+
+// The film is below the tours. Fetch its poster when the viewer approaches it.
+const filmPlayer = byId('film-video');
+function loadFilmPoster() {
+  if (!filmPlayer.poster) filmPlayer.poster = filmPlayer.dataset.poster;
+}
+if ('IntersectionObserver' in window) {
+  const filmObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      loadFilmPoster();
+      filmObserver.disconnect();
+    }
+  }, {rootMargin:'400px'});
+  filmObserver.observe(filmPlayer);
+} else loadFilmPoster();

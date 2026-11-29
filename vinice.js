@@ -130,10 +130,10 @@ function drawFlat() {
   byId('floor-img').src = 'assets/plany/byt-' + flat + '-' + floor + '.svg';
   byId('floor-img').alt = 'Půdorys bytu ' + flat + ' · ' + f[3] + '. Dle projektové dokumentace, orientační.';
   byId('technical-plan').href = 'assets/byt-' + flat + '-' + floor + '.webp';
-  byId('tour-choice').href = 'prostor/prohlidka-' + flat + '/';
-  byId('tour-choice').textContent = 'Projít ' + label + ' ve 3D ↗';
+  byId('tour-choice').href = 'prostor/prohlidka-' + flat + '/?start=' + (floor === 'pp' ? 'obyvak' : 'pokoj-12');
+  byId('tour-choice').textContent = 'Vstoupit do ' + (floor === 'pp' ? 'zahradního' : 'vstupního') + ' podlaží →';
   byId('model-tour-link').href = byId('tour-choice').href;
-  byId('model-tour-link').textContent = 'Vstoupit do bytu ' + flat + ' ve 3D ↗';
+  byId('model-tour-link').textContent = 'Plná 3D prohlídka bytu ' + flat + ' ↗';
   drawGallery();
   drawLegend();
   updateReserveLink();

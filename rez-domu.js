@@ -192,6 +192,11 @@
   let revision = 0;
   let transitions = [];
   let orbitTimeout;
+  const enterButton = get('enter-floor');
+  let intention = 'inside';
+  let mediaFinished = false;
+  let liveState = '';
+  let hasArrivalFilm = false;
 
   let flightRequest;
   let flight;
@@ -213,7 +218,7 @@
   async function loadFlight(src) {
     const controller = new AbortController();
     flightRequest = controller;
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     try {
       const response = await fetch(src, {signal:controller.signal});
       if (!response.ok) return null;
@@ -251,12 +256,15 @@
   function stopTransitions() {
     for (const animation of transitions) animation.cancel();
     transitions = [];
+    flatStage.querySelector('.sheet-departure')?.remove();
   }
   function stopOrbit() {
     clearTimeout(orbitTimeout);
     mount.replaceChildren();
     orbitButton.hidden = false;
     orbitButton.disabled = false;
+    enterButton.hidden = true;
+    liveState = '';
     get('orbit-status').textContent = '';
   }
   function restoreHouse(focus = false) {
@@ -285,6 +293,10 @@
     stopFlight();
     stopOrbit();
     selection = {flat, floor};
+    intention = 'inside';
+    mediaFinished = false;
+    hasArrivalFilm = false;
+    orbitButton.textContent = 'Půdorys shora';
     const title = 'Byt ' + flat + ' · 3D půdorys';
     const description = title + ', ' + (floor === 'pp' ? 'zahradní podlaží' : 'vstupní podlaží');
     get('flat-plan-name').textContent = title;
@@ -303,7 +315,7 @@
     image.alt = description;
     const asset = 'assets/vyber/byty/byt-' + flat + '-' + floor;
     image.src = asset + '.webp';
-    const pendingClip = reduced.matches ? null : loadFlight(asset + '.mp4');
+    const pendingClip = reduced.matches ? null : loadFlight('assets/vyber/byty/vstup-' + flat + '-' + floor + '.mp4');
     orbitButton.disabled = true;
     get('orbit-status').textContent = 'Načítání půdorysu…';
     try {
@@ -326,13 +338,48 @@
     previous.replaceWith(image);
     flatStage.hidden = false;
     get('orbit-status').textContent = '';
+    hasArrivalFilm = Boolean(clip);
+    mediaFinished = !clip;
     if (clip) {
       image.after(clip);
-      const endFlight = () => { if (flight === clip) stopFlight(); };
-      clip.addEventListener('ended', endFlight, {once:true});
-      clip.play().catch(endFlight);
+      clip.addEventListener('ended', () => {
+        if (flight !== clip) return;
+        mediaFinished = true;
+        mountModel();
+        revealInterior();
+      }, {once:true});
+      clip.play().catch(() => {
+        if (flight !== clip) return;
+        mediaFinished = true;
+        hasArrivalFilm = false;
+        stopFlight();
+        mountModel();
+        if (liveState === 'ready') requestEntry(false);
+        else revealInterior();
+      });
     }
+    if (clip) {
+      // Keep WebGL setup off the playback thread. Warm the files while the native video plays.
+      for (const path of ['prostor/engine/index-DtVO_4_e.js?v=pudorys1', 'prostor/prohlidka-' + flat + '/tours/demo/tour.json']) {
+        if (document.querySelector('link[rel="prefetch"][href="' + path + '"]')) continue;
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = path;
+        document.head.append(link);
+      }
+    } else mountModel();
     if (reduced.matches) return;
+    if (source?.matches('#sheet-enter, #tour-choice')) {
+      const departure = get('floor-img').cloneNode(false);
+      departure.removeAttribute('id');
+      departure.alt = '';
+      departure.className = 'sheet-departure';
+      flatStage.append(departure);
+      const animation = departure.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.2)'}], {duration:620,easing:'ease-out'});
+      animation.finished.then(() => departure.remove(), () => departure.remove());
+      transitions.push(animation);
+      return;
+    }
     // Fly from the centre of the selected polygon to the framed apartment.
     const hit = fromModel ? source : (progress === 0 ? outsideZones : insideZones)
       .querySelector('[data-pick="' + flat + '"]' + (progress === 0 ? '' : '[data-level="' + floor + '"]'));
@@ -341,43 +388,106 @@
     const y = area ? (area.y + area.height / 2) / 540 : .5;
     const easing = 'cubic-bezier(.22,.72,.2,1)';
     if (!wasOpen) {
-      const distance = 1.55;
+      const distance = area?.width ? Math.min(3.6, 690/area.width) : 1.55;
       const outgoing = video.hidden ? poster : video;
       transitions.push(outgoing.animate([{transform:'none'}, {
         transform:'translate(' + ((.5-x)*100) + '%, ' + ((.5-y)*100) + '%) scale(' + distance + ')',
         transformOrigin:(x*100) + '% ' + (y*100) + '%'}], {duration:720,easing}));
     }
-    transitions.push(flatStage.animate([{opacity:0, transform:wasOpen ? 'translateY(5px)' : 'scale(.88)'},
-      {opacity:1, transform:'none'}], {duration:wasOpen?280:680, delay:wasOpen?0:100, fill:'backwards',easing}));
+    const origin = wasOpen ? 'translateY(5px)' :
+      'translate(' + ((x-.5)*65) + '%,' + ((y-.5)*65) + '%) scale(.57)';
+    transitions.push(flatStage.animate([{opacity:0, transform:origin},
+      {opacity:1, transform:'none'}], {duration:wasOpen?280:760, delay:wasOpen?0:70, fill:'backwards',easing}));
   }
-  orbitButton.addEventListener('click', () => {
-    if (!selection) return;
+  function mountModel() {
+    if (!selection || mount.firstChild) return;
     const {flat, floor} = selection;
-    stopFlight();
-    stopOrbit();
-    flatStage.hidden = false;
     const embed = document.createElement('iframe');
-    embed.title = 'Otočný 3D půdorys bytu ' + flat + ', 1. ' + floor.toUpperCase();
-    embed.src = 'prostor/pudorys/?byt=' + flat + '&podlazi=' + floor + '&uvod=0&zarizeni=1';
+    embed.title = '3D prohlídka bytu ' + flat + ', 1. ' + floor.toUpperCase();
+    embed.src = 'prostor/pudorys/?v=vstup2&byt=' + flat + '&podlazi=' + floor + '&uvod=0&zarizeni=1';
     mount.append(embed);
+    liveState = 'loading';
+    orbitTimeout = setTimeout(orbitError, 55000);
+  }
+  function requestEntry(immediate) {
+    const embed = mount.firstElementChild;
+    if (!embed) return;
+    if (!immediate) embed.classList.add('ready');
+    embed.contentWindow.postMessage({type:'na-vinici-enter', immediate}, location.origin);
+  }
+  function revealInterior() {
+    if (intention !== 'inside' || !mediaFinished) return;
+    if (liveState === 'inside') {
+      const embed = mount.firstElementChild;
+      embed.classList.add('ready');
+      if (document.activeElement === back || document.activeElement === enterButton) embed.focus({preventScroll:true});
+      stopFlight();
+      get('flat-plan-name').textContent = 'Byt ' + selection.flat + ' · ' + (selection.floor === 'pp' ? 'zahradní podlaží' : 'vstupní podlaží');
+      get('orbit-status').textContent = matchMedia('(pointer:coarse)').matches
+        ? 'Tažením se rozhlédnete, ťuknutím na podlahu přejdete dál.'
+        : 'Tažením se rozhlédnete. Šipkami nebo kliknutím na podlahu se projdete.';
+    } else if (liveState === 'loading') {
+      get('orbit-status').textContent = 'Načítání ovládání prohlídky…';
+    }
+  }
+  function showOrbit() {
+    if (!selection) return;
+    stopFlight();
+    stopTransitions();
+    stopOrbit();
+    intention = 'orbit';
+    mediaFinished = true;
+    flatStage.hidden = false;
+    orbitButton.hidden = true;
+    enterButton.hidden = false;
+    get('flat-plan-name').textContent = 'Byt ' + selection.flat + ' · 3D půdorys';
     get('orbit-status').textContent = 'Načítání otočného modelu…';
-    orbitButton.disabled = true;
-    orbitTimeout = setTimeout(orbitError, 45000);
+    mountModel();
+  }
+  orbitButton.addEventListener('click', showOrbit);
+  function enterFromPlan() {
+    if (!selection || intention !== 'orbit') return;
+    intention = 'inside';
+    mediaFinished = true;
+    hasArrivalFilm = false;
+    enterButton.hidden = true;
+    orbitButton.hidden = false;
+    orbitButton.textContent = 'Půdorys shora';
+    get('orbit-status').textContent = 'Vstup do podlaží…';
+    if (liveState === 'ready') requestEntry(reduced.matches);
+    else mountModel();
+  }
+  enterButton.addEventListener('click', enterFromPlan);
+  get('flat-stage').addEventListener('click', () => {
+    if (intention === 'orbit' && !mount.querySelector('.ready')) enterFromPlan();
   });
   function orbitError() {
     stopOrbit();
-    get('orbit-status').textContent = 'Otočný model se nepodařilo spustit. Můžete to zkusit znovu.';
+    liveState = 'error';
+    get('orbit-status').textContent = 'Živé ovládání se nepodařilo načíst. Použijte odkaz na plnou prohlídku bytu.';
+    if (intention === 'orbit') enterButton.hidden = false;
   }
   window.addEventListener('message', event => {
     const embed = mount.firstElementChild;
     if (!embed || event.source !== embed.contentWindow || event.origin !== location.origin ||
         event.data?.type !== 'na-vinici-plan') return;
-    if (event.data.state !== 'ready') { orbitError(); return; }
+    const state = event.data.state;
+    if (state === 'error') { orbitError(); return; }
+    if (!['ready','inside','flying'].includes(state)) return;
     clearTimeout(orbitTimeout);
-    embed.classList.add('ready');
-    orbitButton.hidden = true;
-    get('orbit-status').textContent = 'Tahem otáčíte model. Kolečkem nebo dvěma prsty jej přiblížíte.';
-    embed.focus({preventScroll:true});
+    liveState = state;
+    if (state === 'ready') {
+      if (intention === 'inside') requestEntry(hasArrivalFilm || reduced.matches);
+      else {
+        embed.classList.add('ready');
+        get('orbit-status').textContent = 'Tahem otočíte půdorys. Kliknutím do místnosti vstoupíte dovnitř.';
+      }
+    } else if (state === 'flying') {
+      intention = 'inside';
+      enterButton.hidden = true;
+      orbitButton.hidden = false;
+      get('orbit-status').textContent = 'Vstup do podlaží…';
+    } else revealInterior();
   });
   back.addEventListener('click', () => {
     selectPosition(100);
@@ -394,10 +504,15 @@
     if (dialog.open) return;
     pause();
     if (playFromStart) restoreHouse();
-    else if (mount.firstChild) stopOrbit();
+    const reopen = !playFromStart && selection;
+    if (reopen) stopOrbit();
     get('house-stage').append(layout);
     dialog.showModal();
     dialog.scrollTop = 0;
+    if (reopen) {
+      if (intention === 'orbit') showOrbit();
+      else mountModel();
+    }
     if (playFromStart) {
       selectPosition(reduced.matches ? 100 : 0);
       if (!reduced.matches) start();
@@ -429,6 +544,18 @@
     event.preventDefault();
     openTheatre(true);
   }));
+  function enterFromDrawing(event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openTheatre(false);
+    const currentFlat = layout.querySelector('[data-flat][aria-pressed=true]').dataset.flat;
+    const currentFloor = get('detail').querySelector('[data-floor][aria-pressed=true]').dataset.floor;
+    get('flat-preview').src = get('floor-img').src;
+    flatStage.hidden = false;
+    pickFlat(currentFlat,currentFloor,event.currentTarget);
+  }
+  get('sheet-enter').addEventListener('click', enterFromDrawing);
+  get('tour-choice').addEventListener('click', enterFromDrawing);
   if (location.hash === '#pudorys-3d') {
     const params = new URLSearchParams(location.search);
     const unit = ['1','2','3'].includes(params.get('byt')) ? params.get('byt') : '1';

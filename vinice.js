@@ -40,7 +40,7 @@ const lightbox = byId('photo-dialog');
 const galleryButtons = [...document.querySelectorAll('[data-room]')];
 let galleryPosition = -1;
 function enlarge(button) {
-  const image = button.querySelector('img');
+  const image = button.dataset.zoomTarget ? byId(button.dataset.zoomTarget) : button.querySelector('img');
   if (!image) return;
   byId('full-img').src = image.src;
   byId('full-img').alt = image.alt;
@@ -113,7 +113,7 @@ function drawFlat() {
   document.querySelectorAll('[data-flat]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.flat) === flat)));
   document.querySelectorAll('[data-pick]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.pick) === flat)));
   document.querySelectorAll('[data-floor]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.floor === floor)));
-  byId('details-jump').replaceChildren('Prozkoumat ' + label + ' ', Object.assign(document.createElement('span'), {textContent:'↓'}));
+  byId('details-jump').replaceChildren('Půdorys bytu ' + flat + ' · ' + (floor === 'np' ? '1. NP ' : '1. PP '), Object.assign(document.createElement('span'), {textContent:'↓'}));
   byId('detail-heading').textContent = label;
   byId('sheet-metrics').textContent = '4+kk · ' + flats[flat][0] + ' m² · zahrada ' + flats[flat][1] + ' m²';
   byId('detail-kicker').textContent = floor === 'np' ? '1. NP / od ulice' : '1. PP / do zahrady';
@@ -125,6 +125,8 @@ function drawFlat() {
   byId('technical-plan').href = 'assets/byt-' + flat + '-' + floor + '.webp';
   byId('tour-choice').href = 'prostor/prohlidka-' + flat + '/';
   byId('tour-choice').textContent = 'Projít ' + label + ' ve 3D ↗';
+  byId('model-tour-link').href = byId('tour-choice').href;
+  byId('model-tour-link').textContent = 'Vstoupit do bytu ' + flat + ' ve 3D ↗';
   drawGallery();
   drawLegend();
   updateReserveLink();
@@ -154,37 +156,6 @@ fetch('assets/plany/legenda.json').then(r => r.ok ? r.json() : Promise.reject())
   legends = data;
   drawLegend();
 }).catch(() => { document.querySelector('.rooms h4').hidden = true; });
-
-const animation = byId('roof-animation');
-let view = 'dum', sequence = 0, stopTimer;
-function stopAnimation() {
-  clearTimeout(stopTimer);
-  animation.hidden = true;
-  animation.pause();
-}
-animation.addEventListener('ended', stopAnimation);
-animation.addEventListener('error', stopAnimation);
-document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
-  if (view === button.dataset.view) return;
-  view = button.dataset.view;
-  const token = ++sequence, inside = view === 'podlazi';
-  stopAnimation();
-  const poster = byId('model-poster');
-  poster.src = 'assets/vyber/' + view + '.webp';
-  poster.alt = inside ? 'Rozložený model. Vlevo jsou obytné prostory u zahrad, vpravo pokoje vstupního podlaží.' : 'Model ze zahrad, zleva Byt 3, Byt 2 a Byt 1.';
-  byId('model-key').textContent = inside ? 'Vlevo 1. PP · vpravo 1. NP' : 'Pohled ze zahrad';
-  byId('inside-zones').style.display = inside ? '' : 'none';
-  byId('outside-zones').style.display = inside ? 'none' : '';
-  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-  if (!inside || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (!animation.hasAttribute('src')) animation.src = 'assets/vyber/otevreni.mp4';
-  animation.currentTime = 0;
-  animation.play().then(() => {
-    if (token !== sequence || animation.ended) return;
-    animation.hidden = false;
-    stopTimer = setTimeout(stopAnimation, 3500);
-  }).catch(() => {});
-}));
 
 const poi=byId('poi'),map=byId('area-map'),mapButton=byId('show-map');
 let start, places, mapLoaded=false;

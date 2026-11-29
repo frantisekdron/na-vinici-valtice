@@ -170,3 +170,58 @@
   .flat-figures { grid-column: 1/-1; grid-row: 2; }
 }
 .routes-title { font-size: clamp(28px,3vw,44px); margin-bottom: 16px; }
+
+/* The entry on the garden photograph and the large cutaway share a single model. */
+.hero-plate .photo-open { cursor: pointer; }
+.hero-cutaway { position: absolute; bottom: clamp(15px,2.8vw,43px); left: clamp(14px,2.4vw,38px); padding: 6px 15px 6px 6px; display: flex; align-items: center; gap: 13px; color: #fff5df; background: #26342cf5; box-shadow: 0 4px 20px #1c201d40; border: 1px solid #d9c99d99; text-align: left; }
+.cutaway-thumbnail { width: clamp(56px,6vw,92px); aspect-ratio: 1.42; background: url('assets/vyber/rez/12.webp') center / cover; }
+.hero-cutaway small { display: block; color: #f1d69e; text-transform: uppercase; font: 650 .62rem/1.5 var(--sans); letter-spacing: .1em; }
+.hero-cutaway strong { font: 400 clamp(20px,2.1vw,34px)/1.05 var(--serif); letter-spacing: -.035em; }
+.hero-cutaway b { font-size: 1.05rem; font-weight: 450; }
+.photo-open:hover .hero-cutaway { background: #431b26; }
+.hero-plate > .label { top: 16px; bottom: auto; }
+.selector-tools { border-bottom: 1px solid #aea07d50; }
+#rez-enlarge,.house-dialog-head button { border: 1px solid #b3ad91; background: transparent; color: #fff6df; font-size: .8rem; padding: 8px 12px; min-height: 39px; }
+.model-stamp { position: absolute; z-index: 3; left: 10px; bottom: 8px; pointer-events: none; padding: 3px 6px; background: #1e241fe0; color: white; font: 600 .55rem/1.4 var(--sans); text-transform: uppercase; letter-spacing: .09em; }
+.plate-labels { position: absolute; inset: 6px 5% auto 13%; display: flex; justify-content: space-around; pointer-events: none; color: #ffebbf; font: 650 clamp(9px,1vw,13px)/1.4 var(--sans); }
+.plate-labels span { background: #253229e6; padding: 2px 5px; }
+.cutaway-control { padding: 13px clamp(14px, 2vw, 29px) 12px; background: #26332a; color: #f7efdc; }
+.cutaway-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#rez-play { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #e2cb97; background: #f5e8c9; color: #33291d; min-height: 42px; font: 650 .88rem/1.2 var(--sans); padding: 10px 16px; }
+#rez-play > span:first-child { min-width: 1em; }
+#model-key { text-align: right; font-size: .75rem; color: #eee0c5; }
+#rez-progress { appearance: none; -webkit-appearance: none; --opened: 0%; width: 100%; margin: 8px 0 0; padding: 0; background: transparent; height: 28px; cursor: ew-resize; }
+#rez-progress::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(to right,#f4d389 var(--opened),#8a8d78 var(--opened)); }
+#rez-progress::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; margin-top: -7px; border: 2px solid #fff0cb; border-radius: 50%; background: #a47a40; }
+#rez-progress::-moz-range-track { height: 3px; background: #898d77; }
+#rez-progress::-moz-range-progress { background: #f4d389; height: 3px; }
+#rez-progress::-moz-range-thumb { width: 15px; height: 15px; border: 2px solid #fff0cb; border-radius: 50%; background: #a47a40; }
+#rez-progress:focus-visible { outline: 2px solid #f0dbab; outline-offset: 1px; }
+.cutaway-chapters { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cutaway-chapters button { padding: 3px 0; min-height: 28px; border: 0; background: transparent; color: #e2e4d8; font: 570 .76rem var(--sans); }
+.cutaway-chapters [aria-pressed=true] { color: #ffdf99; text-decoration: underline; text-underline-offset: 3px; }
+.sr-cutaway { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.model-tour-link,.model-orbit-link { font-size: .84rem; font-weight: 650; text-decoration: underline; text-underline-offset: .25em; }
+.model-tour-link { margin-top: 12px; color: var(--wine); }
+.model-orbit-link { display: inline-block; margin: 12px 0; }
+#house-dialog { padding: 0; width: min(1220px,96vw); max-width: 96vw; max-height: 96dvh; background: #f7f1e6; border: 1px solid #998a6a; overscroll-behavior: contain; }
+#house-dialog::backdrop { background: #101712ef; }
+body:has(#house-dialog[open]) { overflow: hidden; }
+.house-dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 12px clamp(15px,2.7vw,38px); background: #26332a; color: #f8f0dc; gap: 12px; }
+.house-dialog-head h2 { font: 400 clamp(30px,3.2vw,52px)/1 var(--serif); letter-spacing: -.055em; }
+.house-dialog-head em { color: #ecd6a1; }
+#house-dialog .selector-layout { border: 0; }
+#house-dialog .selector-tools { display: none; }
+#house-dialog .model-frame > img { margin: 0; max-height: 100%; max-width: 100%; object-fit: cover; }
+#house-dialog .flat-card:not([aria-pressed=true]) { color: var(--ink); }
+#house-dialog .flat-card[aria-pressed=true] { color: #fff7ea; }
+@media(max-width:760px) {
+  #house-dialog { width: 100%; max-width: 100vw; max-height: 100dvh; margin: auto; }
+  .house-dialog-head { position: sticky; top: 0; z-index: 5; padding: 9px 12px; }
+  .hero-cutaway { bottom: 12px; left: 10px; gap: 7px; padding: 4px 8px 4px 4px; }
+  .hero-cutaway small { font-size: .53rem; }
+  .cutaway-thumbnail { width: 51px; }
+  .hero-plate > .label { top: 10px; }
+  #model-key { max-width: 50%; line-height: 1.35; }
+}
+.hero-plate .hero-zoom { position:absolute; right:14px; top:14px; width:40px; height:40px; display:grid; place-items:center; border:1px solid #ecdfc5; background:#27332ae5; color:#fff8e1; font:1.1rem var(--sans); cursor:zoom-in; }

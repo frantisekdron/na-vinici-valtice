@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Na Vinici – 3D model</title>
+<style>
+  :root {
+    --vinova: #6B1E2E; --zlata: #C8A15A; --kremova: #F3ECDF; --grafit: #24221F; --listova: #5F6B3C;
+    --panel: rgba(36, 34, 31, .82); --linka: rgba(200, 161, 90, .55);
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfd8de; color: var(--kremova);
+    font-family: 'Nunito Sans', 'Avenir Next', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  canvas { display: block; touch-action: none; }
+  .hlava { position: fixed; left: 16px; top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px;
+    background: var(--panel); border-left: 3px solid var(--zlata); padding: 9px 14px 9px 12px; pointer-events: none; }
+  .hlava svg { flex: none; }
+  .hlava .t { font-family: 'Bodoni Moda', Didot, serif; font-size: 24px; line-height: 1; color: var(--kremova); }
+  .hlava .s { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--zlata); margin-top: 5px; font-weight: 700; }
+  .panel { position: fixed; right: 16px; top: max(14px, env(safe-area-inset-top)); display: flex; flex-direction: column; gap: 6px; }
+  .btn { appearance: none; border: 1px solid var(--linka); background: var(--panel); color: var(--kremova); font: 700 12px/1 'Nunito Sans', sans-serif;
+    letter-spacing: .1em; text-transform: uppercase; padding: 11px 14px; cursor: pointer; text-align: left; min-width: 150px; }
+  .btn:hover { border-color: var(--zlata); }
+  .btn.on { background: var(--zlata); color: var(--grafit); border-color: var(--zlata); }
+  .chuze-jen { display: none !important; }
+  body.chuze .chuze-jen { display: block !important; }
+  body.chuze .orbit-jen { display: none !important; }
+  .napoveda { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); background: var(--panel);
+    font-size: 12px; padding: 7px 12px; letter-spacing: .03em; color: #e9e1d2; white-space: nowrap; pointer-events: none; }
+  .pozn { position: fixed; left: 16px; bottom: max(14px, env(safe-area-inset-bottom)); font-size: 10.5px; color: var(--grafit);
+    background: rgba(243, 236, 223, .82); padding: 5px 9px; max-width: 46vw; line-height: 1.35; pointer-events: none; }
+  .stitek { position: fixed; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; text-align: center; }
+  .stitek .c { font-family: 'Bodoni Moda', Didot, serif; font-size: 28px; line-height: 1; color: var(--kremova); background: var(--grafit);
+    border: 1px solid var(--zlata); width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto; }
+  .stitek .i { margin-top: 5px; background: rgba(36, 34, 31, .88); padding: 5px 9px; font-size: 11px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; white-space: nowrap; border-left: 3px solid var(--zlata); }
+  .stitek .i small { display: block; font-weight: 600; letter-spacing: .04em; text-transform: none; color: var(--zlata); font-size: 11px; margin-top: 2px; }
+  .stitek .p3d { display: block; font-style: normal; margin-top: 4px; color: #24221F; background: var(--zlata); padding: 3px 6px; font-size: 10.5px; letter-spacing: .08em; }
+  .stitek::after { content: ''; display: block; width: 1px; height: 26px; background: var(--zlata); margin: 0 auto; }
+  .stitek.kompakt .i { display: none; }          /* 21. 11.: při překryvu jen číslo domu */
+  .stitek.kompakt::after { height: var(--linka, 14px); }   /* při srážce číslo výš na delší čárce */
+  .vstup { position: fixed; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    background: var(--grafit); border: 1px solid var(--zlata); padding: 7px 11px 7px 8px; font-size: 11px; font-weight: 800; letter-spacing: .1em;
+    text-transform: uppercase; white-space: nowrap; color: var(--kremova); }
+  .vstup .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--zlata); box-shadow: 0 0 0 4px rgba(200, 161, 90, .25); }
+  .vstup small { display: block; font-weight: 600; letter-spacing: .04em; text-transform: none; color: var(--zlata); font-size: 10.5px; }
+  .vstup.ceka { opacity: .78; cursor: default; }
+  .vstup.ceka .dot { background: #8d867b; box-shadow: none; }
+  .velky { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); display: none;
+    background: var(--zlata); color: var(--grafit); border: 0; font: 800 14px/1.1 'Nunito Sans', sans-serif; letter-spacing: .1em; padding: 13px 20px;
+    text-transform: uppercase; cursor: pointer; }
+  .velky small { display: block; font-weight: 600; letter-spacing: .03em; text-transform: none; font-size: 12px; margin-top: 3px; }
+  .velky.vid { display: block; }
+  .toast { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--zlata);
+    padding: 14px 18px; font-size: 14px; max-width: 80vw; text-align: center; display: none; }
+  .toast.vid { display: block; }
+  .kompas { position: fixed; right: 16px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); width: 54px; height: 54px; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--linka); pointer-events: none; }
+  .kompas i { position: absolute; left: 50%; top: 50%; width: 2px; height: 22px; margin: -22px 0 0 -1px; background: var(--zlata); transform-origin: 50% 100%; }
+  .kompas b { position: absolute; left: 50%; top: 50%; font: 700 11px/1 'Nunito Sans'; color: var(--kremova); transform-origin: 0 0; }
+  .joy { position: fixed; left: 26px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 52px); width: 120px; height: 120px; border-radius: 50%;
+    border: 1px solid var(--linka); background: rgba(36, 34, 31, .35); display: none; touch-action: none; }
+  .joy span { position: absolute; left: 40px; top: 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--zlata); opacity: .9; }
+  body.chuze.dotyk .joy { display: block; }
+  .nacitani { position: fixed; inset: 0; display: grid; place-items: center; background: var(--grafit); z-index: 9; transition: opacity .6s; }
+  .nacitani img { width: min(300px, 70vw); }
+  .nacitani p { text-align: center; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--zlata); }
+  @media (min-width: 641px) and (max-width: 1000px) { .pozn { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); } }   /* 21. 11.: poznámka nad nápovědou */
+  @media (min-width: 1001px) { .pozn { max-width: calc(50vw - 250px); } }
+  @media (max-width: 640px) {
+    .hlava svg { width: 36px; } .hlava .t { font-size: 19px; } .hlava .s { font-size: 9px; }
+    .btn { min-width: 0; padding: 10px 11px; font-size: 11px; }
+    .pozn { display: none; }
+    .stitek .i { font-size: 10px; } .stitek .c { width: 34px; height: 34px; font-size: 22px; }
+    .napoveda { font-size: 11px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 0px); }
+  }
+.domu{text-decoration:none;box-sizing:border-box}.nacitani{text-align:center}.nacitani a{color:white}button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:3px solid #ffdf99;outline-offset:3px}@media(max-width:640px){.panel{right:8px;top:max(8px,env(safe-area-inset-top))}.hlava{left:8px;top:max(8px,env(safe-area-inset-top));padding:8px}.btn{min-height:38px}.hlava .s{font-size:8px;letter-spacing:.05em}}.model-ovladani{display:grid;gap:5px;margin-top:5px}#nastaveni summary{color:var(--kremova);background:var(--panel);border:1px solid var(--linka);padding:10px;font:700 12px system-ui;cursor:pointer}.btn.domu{font:600 12px system-ui;text-transform:none;letter-spacing:0;text-decoration:none}.hlava .s{white-space:nowrap}.panel{z-index:2}.stitek,.vstup{z-index:1}@media(max-width:640px){.panel{max-width:142px} .hlava .s{font-size:8px}.hlava{gap:5px;padding:8px 7px}.hlava svg{width:24px}.napoveda{bottom:8px;max-width:75vw;white-space:normal;text-align:center}.kompas{bottom:58px;right:8px;width:42px;height:42px}}@media(min-width:641px){#nastaveni summary{display:none}.model-ovladani{margin:0}}</style>
+</head>
+<body>
+<div class="nacitani" id="nacitani"><div><img src="logo_svetle.png" alt="Na Vinici"><p id="nacitaniText" role="status">Načítáme 3D model…</p><a id="fallback" hidden href="../../#byty">Zpět na přehled bytů</a></div></div>
+<div class="hlava"><svg viewBox="0 0 60 34" width="46" height="26" aria-hidden="true"><path d="M6 20 A24 17 0 0 1 54 20" fill="none" stroke="#C8A15A" stroke-width="2.4"/><path d="M20 32 L26 22 M29 32 L35 22 M38 32 L44 22" stroke="#C8A15A" stroke-width="2.4" stroke-linecap="round"/></svg><div><div class="t">Na Vinici</div><div class="s">Valtice · 3 rodinné byty</div></div></div>
+<div class="panel"><a class="btn domu" href="../../#byty">← Přehled bytů</a><details id="nastaveni"><summary>Ovládání modelu</summary><div class="model-ovladani">
+  <button class="btn orbit-jen" id="btnChuze" type="button">Projít se po pozemku</button>
+  <button class="btn chuze-jen" id="btnZpet" type="button">Pohled z výšky</button>
+  <button class="btn on" id="btnOkoli" type="button">Okolí</button>
+  <button class="btn on" id="btnZahrada" type="button">Zahrady (návrh)</button>
+  <button class="btn orbit-jen" id="btnStitky" type="button">Byty</button>
+</div></details></div>
+<div class="kompas" id="kompas"><i></i><b>S</b></div>
+<div class="joy" id="joy"><span></span></div>
+<button class="velky" id="velky" type="button"></button>
+<div class="toast" id="toast"></div>
+<div class="napoveda" id="napoveda"></div>
+<div class="pozn">Dům podle projektové dokumentace (DSP, Atelier X). Zahrady, terén a ploty jsou návrh, okolí orientačně z dat ČÚZK.</div>
+<script>const ovladani=document.getElementById("nastaveni");const desktop=matchMedia("(min-width:641px)");function rozlozeni(){ovladani.open=desktop.matches}rozlozeni();desktop.addEventListener("change",rozlozeni);</script>
+<script>
+function modelChyba(){document.getElementById('nacitaniText').textContent='Model se na tomto zařízení nepodařilo otevřít.';document.getElementById('fallback').hidden=false;}
+window.addEventListener('error',()=>{if(document.getElementById('nacitani'))modelChyba()});
+</script><script type="module" src="model.js" onerror="modelChyba()"></script>
+</body>
+</html>

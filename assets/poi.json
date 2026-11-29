@@ -1,0 +1,125 @@
+{
+ "pozemek_stred_wgs84": [
+  48.7391914,
+  16.7667197
+ ],
+ "zdroj": {
+  "osm": "© přispěvatelé OpenStreetMap (ODbL), dotaz Overpass API 2026-11-07",
+  "trasy": "OSRM nad daty OSM (routing.openstreetmap.de, profily car / foot); čas = výstup OSRM, bez dopočtů",
+  "vzdusne": "geodetická vzdálenost WGS84 od vstupu na pozemek"
+ },
+ "poi": [
+  {
+   "nazev": "Zámek Valtice",
+   "vzdusne_m": 769,
+   "lat": 48.7403579,
+   "lon": 16.756591,
+   "pesky_min": 13,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Kostel Nanebevzetí Panny Marie",
+   "vzdusne_m": 740,
+   "lat": 48.7410644,
+   "lon": 16.7572707,
+   "pesky_min": 12,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Náměstí Svobody",
+   "vzdusne_m": 841,
+   "lat": 48.7414291,
+   "lon": 16.7559985,
+   "pesky_min": 14,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Pošta",
+   "vzdusne_m": 868,
+   "lat": 48.7416891,
+   "lon": 16.7557408,
+   "pesky_min": 15,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Coop potraviny",
+   "vzdusne_m": 534,
+   "lat": 48.7438697,
+   "lon": 16.7671315,
+   "pesky_min": 14,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Coop supermarket",
+   "vzdusne_m": 745,
+   "lat": 48.742763,
+   "lon": 16.7584173,
+   "pesky_min": 14,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Lékárna (Nemocnice Valtice)",
+   "vzdusne_m": 729,
+   "lat": 48.7430178,
+   "lon": 16.7589587,
+   "pesky_min": 13,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Nemocnice Valtice",
+   "vzdusne_m": 726,
+   "lat": 48.7435015,
+   "lon": 16.7596273,
+   "pesky_min": 13,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Mateřská škola",
+   "vzdusne_m": 776,
+   "lat": 48.7447804,
+   "lon": 16.7608113,
+   "pesky_min": 13,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Základní škola",
+   "vzdusne_m": 908,
+   "lat": 48.740384,
+   "lon": 16.7546676,
+   "pesky_min": 16,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Vlaková zastávka Valtice město",
+   "vzdusne_m": 1123,
+   "lat": 48.7486669,
+   "lon": 16.7621253,
+   "pesky_min": 22,
+   "autem_min": 4
+  },
+  {
+   "nazev": "Nádraží Valtice",
+   "vzdusne_m": 2006,
+   "lat": 48.7475532,
+   "lon": 16.7427548,
+   "pesky_min": 33,
+   "autem_min": 6
+  },
+  {
+   "nazev": "Kolonáda na Rajstně",
+   "vzdusne_m": 2264,
+   "lat": 48.7369952,
+   "lon": 16.7361773,
+   "pesky_min": 45,
+   "autem_min": 8
+  },
+  {
+   "nazev": "Lednice",
+   "vzdusne_m": 7314,
+   "lat": 48.8001413,
+   "lon": 16.8039515,
+   "pesky_min": 107,
+   "autem_min": 12
+  }
+ ]
+}

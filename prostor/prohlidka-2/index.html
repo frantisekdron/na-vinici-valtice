@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#24221f">
+<title>Na Vinici · byt 2</title>
+<meta name="robots" content="noindex, nofollow">
+<style>:root{color-scheme:dark;--bg:#24221f;--fg:#f3ecdf}html,body{color:var(--fg);background:var(--bg);height:100%;margin:0;overflow:hidden}#app{position:fixed;inset:0}.navrat{position:fixed;z-index:90;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 12px system-ui;color:white;background:#28251f;padding:7px 13px;border:1px solid #8c826f;border-radius:24px;text-decoration:none}.navrat:focus-visible{outline:3px solid #f1c988}@media(max-height:480px){.navrat{left:8px;transform:none}}body:has(canvas) .navrat{display:none}</style>
+<link rel="stylesheet" crossorigin href="../engine/index-B4swSKYj.css">
+<script>
+/* Direct visits return to the apartment list. Model entries return to its entrance. */
+const current = new URL(location.href);
+const destination = new URL(current.searchParams.get('zpet') || '../../#byty', location.href);
+const site = new URL('../../', location.href);
+if (destination.origin !== site.origin || !destination.pathname.startsWith(site.pathname)) {
+  current.searchParams.delete('zpet');
+  current.searchParams.delete('zpetText');
+}
+if (!current.searchParams.has('zpet')) {
+  current.searchParams.set('zpet', site.href + '?byt=2#byty');
+  current.searchParams.set('zpetText', 'Na přehled bytů');
+}
+history.replaceState(null, '', current);
+</script>
+<script type="module" crossorigin src="../engine/index-DtVO_4_e.js"></script>
+</head>
+<body>
+<div id="app"></div><a class="navrat" href="../../?byt=2#byty">← Přehled bytů</a>
+<noscript>Pro zobrazení prohlídky prosím povolte JavaScript.</noscript>
+</body>
+</html>

@@ -7,6 +7,7 @@ if(['1','2','3'].includes(selected))flat.value=selected;
 let statuses={},pending=false,requestKey='',lastBody='';
 function showFlat(){
   const n=+flat.value,closed=['Prodáno','Rezervováno'].includes(statuses[n]);
+  for(const back of document.querySelectorAll('.back,#receipt a'))back.href='../?byt='+n+'#byty';
   by('selected').textContent='Byt '+n;by('area').textContent=['95,3','100,6','95,3'][n-1]+' m²';by('garden').textContent=[115,82,169][n-1]+' m²';
   by('status').textContent=statuses[n]||'Ověřit u makléře';button.disabled=pending||closed;
   if(!pending)by('notice').textContent=closed?'U tohoto bytu již proběhla rezervace nebo prodej. Zvolte jiný byt nebo kontaktujte makléře.':'';

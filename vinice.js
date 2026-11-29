@@ -46,8 +46,15 @@ function drawFlat() {
  byId('flat-note').textContent=flat===2 ? (floor==='np'?'Největší pokoj má 15,0 m².':'Kuchyň má 9,1 m². Zahrada měří 82 m².') : (floor==='np'?'Byty 1 a 3 mají zrcadlové dispozice.':'Obývací pokoj s jídelnou má 20,8 m², kuchyň 8,3 m².');byId('floor-img').src='assets/byt-'+flat+'-'+floor+'.webp';
  byId('floor-img').alt='Půdorys Bytu '+flat+', '+f[3]+'. Dle projektové dokumentace, orientační.';
  byId('tour-choice').href='prostor/prohlidka-'+flat+'/';byId('tour-choice').textContent='Projít '+label+' ve 3D ↗';
- byId('reserve-choice').href='rezervace/?byt='+flat;
+ updateReserveLink();
 }
+function updateReserveLink() {
+ const status=document.querySelector('[data-dostupnost="'+flat+'"]').dataset.stav;
+ const closed=['Rezervováno','Prodáno'].includes(status), link=byId('reserve-choice');
+ link.href=closed?'#kontakt':'rezervace/?byt='+flat;
+ link.textContent=closed?'Zeptat se makléře ↗':'Požádat o rezervaci ↗';
+}
+document.addEventListener('na-vinici-byty',updateReserveLink);
 const url=new URL(location.href);
 if(['1','2','3'].includes(url.searchParams.get('byt')))flat=Number(url.searchParams.get('byt'));
 drawFlat();

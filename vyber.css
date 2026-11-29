@@ -225,3 +225,24 @@ body:has(#house-dialog[open]) { overflow: hidden; }
   #model-key { max-width: 50%; line-height: 1.35; }
 }
 .hero-plate .hero-zoom { position:absolute; right:14px; top:14px; width:40px; height:40px; display:grid; place-items:center; border:1px solid #ecdfc5; background:#27332ae5; color:#fff8e1; font:1.1rem var(--sans); cursor:zoom-in; }
+
+/* The selected floor opens in the same frame as the house. */
+#model-frame { overflow: hidden; }
+#flat-stage, #flat-preview, #orbit-mount, #orbit-mount iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+#flat-stage { z-index: 2; background: #26332a; }
+#flat-preview, #flat-flight { object-fit: contain; }
+#flat-flight { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#orbit-mount { z-index: 1; pointer-events: none; }
+#orbit-mount iframe { border: 0; opacity: 0; pointer-events: none; }
+#orbit-mount iframe.ready { opacity: 1; pointer-events: auto; }
+.flat-controls { padding: 10px clamp(14px,2vw,29px) 14px; color: #fff4db; background: #26332a; }
+.flat-controls[hidden], .cutaway-control[hidden] { display: none; }
+.flat-controls-head, .flat-plan-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.flat-controls-head h4 { margin: 0; font: 400 clamp(20px,2.3vw,32px)/1.1 var(--serif); }
+.flat-controls button { font: 600 .78rem var(--sans); color: inherit; background: transparent; padding: 8px 4px; min-height: 38px; border: 0; cursor: pointer; }
+.flat-controls button:focus-visible { outline: 2px solid #efd18c; outline-offset: 2px; }
+.flat-plan-actions { margin-top: 8px; }
+.flat-plan-actions [role=group] { display: flex; gap: 2px; }
+.flat-plan-actions button { border: 1px solid #85927f; padding-inline: 10px; }
+.flat-plan-actions [aria-pressed=true] { background: #e9d8b3; color: #26332a; border-color: #e9d8b3; }
+#orbit-status:not(:empty) { display: block; margin-top: 6px; font-size: .77rem; }

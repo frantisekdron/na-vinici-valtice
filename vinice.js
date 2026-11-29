@@ -146,20 +146,21 @@ function rememberSelection(anchor) {
   target.hash = anchor;
   history.replaceState(null, '', target);
 }
-function pickFlat(number, level) {
+function pickFlat(number, level, source) {
   flat = Number(number);
   if (level) floor = level;
   drawFlat();
   rememberSelection('byty');
+  document.dispatchEvent(new CustomEvent('na-vinici-vyber', {detail:{flat, floor, source}}));
 }
 document.addEventListener('na-vinici-byty', updateReserveLink);
-document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => pickFlat(b.dataset.flat)));
-document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => { floor = b.dataset.floor; drawFlat(); rememberSelection('detail'); }));
+document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => pickFlat(b.dataset.flat, null, b)));
+document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => { floor = b.dataset.floor; drawFlat(); rememberSelection('detail'); document.dispatchEvent(new Event('na-vinici-zmena-pudorysu')); }));
 document.querySelectorAll('[data-pick]').forEach(hit => {
-  hit.addEventListener('click', () => pickFlat(hit.dataset.pick, hit.dataset.level));
+  hit.addEventListener('click', () => pickFlat(hit.dataset.pick, hit.dataset.level, hit));
   hit.addEventListener('keydown', event => {
     if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault(); pickFlat(hit.dataset.pick, hit.dataset.level);
+      event.preventDefault(); pickFlat(hit.dataset.pick, hit.dataset.level, hit);
     }
   });
 });

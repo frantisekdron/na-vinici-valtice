@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1133" viewBox="0 0 825 549.85">
+  <defs>
+    <filter id="edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="2.1"/>
+    </filter>
+  </defs>
+  <!-- The transparent opening follows the common area, roof, parking and garden fence. -->
+  <path fill="white" fill-rule="evenodd" filter="url(#edge)" d="
+    M-40 -40 H865 V590 H-40 Z
+    M158 201 L242 201 L251 168 L605 181 L605 207
+    L665 208 L737 211 L794 213 L831 216
+    L815 240 Q797 282 782 342 L738 348
+    Q731 376 721 409 L719 424 L666 431 L491 429
+    L305 421 L161 404 L47 389 L82 323 L119 258 Z"/>
+</svg>

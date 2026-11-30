@@ -252,3 +252,38 @@ body:has(#house-dialog[open]) { overflow: hidden; }
 .drawing-board .plan figcaption strong { font-size: .78rem; color: var(--wine); }
 .plan-source { display: block; margin-top: 8px; font-size: .68rem; }
 .sheet-departure { position:absolute; inset:0; z-index:2; width:100%; height:100%; object-fit:contain; pointer-events:none; background:#f2ebdc; }
+
+/* Use the image's own crop for the garden-view mask at every viewport size. */
+.garden-surround { display: none; }
+#hero-img[src="assets/zahrady.webp"] + .garden-surround {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: rgba(90, 92, 87, .14);
+  -webkit-backdrop-filter: saturate(.36) brightness(.91) blur(1.25px);
+  backdrop-filter: saturate(.36) brightness(.91) blur(1.25px);
+  -webkit-mask: url("assets/okoli-zahrad.svg") 50% 52% / cover no-repeat;
+  mask: url("assets/okoli-zahrad.svg") 50% 52% / cover no-repeat;
+}
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-copy {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 24px;
+    padding: 25px 5.5%;
+  }
+  .hero-copy .eyebrow, .hero-copy h1, .hero-copy .hero-desc { grid-column: 1; }
+  .hero-copy h1 { margin: 10px 0; font-size: clamp(64px, 9vw, 90px); }
+  .hero-copy h1 em { display: inline; }
+  .hero-copy .hero-desc { margin: 0; }
+  .hero-copy .btn { grid-area: 2 / 2; justify-self: start; }
+  .hero-copy .quiet { grid-area: 3 / 2; margin: 0; }
+  .hero-plate { aspect-ratio: 1.88; min-height: 0; }
+}
+@media (min-width: 1101px) {
+  .hero-copy { padding-block: clamp(40px, 4vw, 86px); }
+}

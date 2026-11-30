@@ -220,31 +220,6 @@ fetch('assets/plany/legenda.json').then(r => r.ok ? r.json() : Promise.reject())
   drawLegend();
 }).catch(() => { document.querySelector('.rooms h4').hidden = true; });
 
-const poi=byId('poi'),map=byId('area-map'),mapButton=byId('show-map');
-let start, places, mapLoaded=false;
-function showPlace() {
- const place=places?.[Number(poi.value)];if(!place)return;
- byId('walk-time').textContent=place.pesky_min+' min';byId('drive-time').textContent=place.autem_min+' min';
- const end=[place.lat,place.lon];
- const coordinates=encodeURIComponent(start.join(',')+';'+end.join(','));
- byId('route').href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route='+coordinates;
- byId('drive-route').href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+coordinates;
- if(mapLoaded){
-  const xpad=Math.max(.003,Math.abs(end[1]-start[1])*.17),ypad=Math.max(.002,Math.abs(end[0]-start[0])*.22);
-  const box=[Math.min(start[1],end[1])-xpad,Math.min(start[0],end[0])-ypad,Math.max(start[1],end[1])+xpad,Math.max(start[0],end[0])+ypad];
-  map.src='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent(box.join(','))+'&layer=mapnik&marker='+encodeURIComponent(end.join(','));
-  map.title='Mapa · '+place.nazev;
- }
-}
-fetch('assets/poi.json').then(r=>{if(!r.ok)throw new Error();return r.json();}).then(d=>{
- start=d.pozemek_stred_wgs84;places=d.poi;poi.replaceChildren(...places.map((p,i)=>new Option(p.nazev,i)));showPlace();
-}).catch(()=>{poi.disabled=true;});
-poi.addEventListener('change',showPlace);
-mapButton.addEventListener('click',()=>{
- mapLoaded=true;map.hidden=false;mapButton.hidden=true;
- if (places) showPlace(); else map.src=map.dataset.src;
-});
-
 const filmPlayer = byId('film-video');
 if ('IntersectionObserver' in window) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

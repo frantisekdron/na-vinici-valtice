@@ -11,23 +11,23 @@
     },
     valtice: {
       title: 'Zámek Valtice', type: 'Valtice · letecká fotografie', mode: 'foto',
-      text: 'Od vstupu Na Vinici jste u zámku přibližně za 13 minut pěšky.',
-      photo: base + 'valtice.webp', alt: 'Zámek Valtice s nádvořím na vlastní fotografii z dronu', route: 0
+      text: 'Letecký pohled na zámek a jeho nádvoří.',
+      photo: base + 'valtice.webp', alt: 'Zámek Valtice s nádvořím na vlastní fotografii z dronu'
     },
     kostel: {
       title: 'Kostel Nanebevzetí Panny Marie', type: 'Valtice · letecká fotografie', mode: 'foto',
-      text: 'Na snímku z dronu poznáte kostel podle dvou věží nad náměstím. Pěšky je to ke kostelu přibližně 12 minut.',
-      photo: base + 'kostel.webp', alt: 'Kostel Nanebevzetí Panny Marie a valtické náměstí z dronu', route: 1
+      text: 'Na snímku z dronu poznáte kostel podle dvou věží nad náměstím.',
+      photo: base + 'kostel.webp', alt: 'Kostel Nanebevzetí Panny Marie a valtické náměstí z dronu'
     },
     rajstna: {
       title: 'Kolonáda na Rajstně', type: 'Okolí Valtic · letecká fotografie', mode: 'mapa',
-      text: 'Kolonáda stojí západně od města, nad vinicemi. Z ulice Na Vinici je to přibližně 45 minut pěšky.',
-      photo: 'assets/kolonada.webp', alt: 'Letecký pohled na kolonádu na Rajstně v krajině nad Valticemi', route: 12
+      text: 'Kolonáda stojí západně od města, nad vinicemi.',
+      photo: 'assets/kolonada.webp', alt: 'Letecký pohled na kolonádu na Rajstně v krajině nad Valticemi'
     },
     lednice: {
       title: 'Lednice', type: 'Okolí Valtic · letecká fotografie', mode: 'mapa',
-      text: 'Za rybníky leží Lednice. Na fotografii je zdejší zámek. Do obce dojedete z Na Vinici přibližně za 12 minut.',
-      photo: base + 'lednice.webp', alt: 'Zámek Lednice s věžičkami a parkem na vlastní letecké fotografii', route: 13
+      text: 'Za rybníky leží Lednice. Na fotografii je zdejší zámek.',
+      photo: base + 'lednice.webp', alt: 'Zámek Lednice s věžičkami a parkem na vlastní letecké fotografii'
     },
     rybniky: {
       title: 'Lednické rybníky', type: 'Okolí Hlohovce · letecká fotografie', mode: 'mapa',
@@ -49,8 +49,8 @@
   const $ = selector => atlas.querySelector(selector);
   const modeButtons = [...atlas.querySelectorAll('[data-atlas-mode]')];
   const layers = [...atlas.querySelectorAll('[data-atlas-layer]')];
-  const pickButtons = [...atlas.querySelectorAll('[data-place]')];
-  const order = [...atlas.querySelectorAll('.atlas-picks [data-place]')].map(button => button.dataset.place);
+  const pickButtons = [...atlas.querySelectorAll('button[data-place]')];
+  const order = [...new Set(pickButtons.map(button => button.dataset.place))];
   const counter = $('[data-place-count]');
   const cardImage = $('[data-card-photo]');
   const cardLink = $('[data-card-link]');
@@ -90,8 +90,12 @@
     $('[data-card-title]').textContent = place.title;
     $('[data-card-type]').textContent = place.type;
     $('[data-card-text]').textContent = place.text;
-    cardLink.firstChild.textContent = (place.label || 'Ukázat trasu') + ' ';
-    cardLink.href = place.url || '#poi';
+    atlas.querySelector('.atlas-routes .is-selected')?.classList.remove('is-selected');
+    const row = document.getElementById('trasa-' + placeId);
+    row?.classList.add('is-selected');
+    cardLink.firstChild.textContent = (place.label || 'Vzdálenost a trasy') + ' ';
+    cardLink.lastElementChild.textContent = row ? '↓' : '↗';
+    cardLink.href = place.url || (row ? '#' + row.id : '#trasy');
     if (place.url?.startsWith('https:')) {
       cardLink.target = '_blank';
       cardLink.rel = 'noopener';
@@ -101,7 +105,7 @@
     }
   }
   atlas.addEventListener('click', event => {
-    const button = event.target.closest('button');
+    const button = event.target.closest('button, a[data-place]');
     if (!button) return;
     if (button.dataset.step) {
       const next = order[(order.indexOf(selected) + Number(button.dataset.step) + order.length) % order.length];
@@ -115,14 +119,12 @@
       draw(placeId, nextMode);
     }
   });
-  cardLink.addEventListener('click', () => {
-    const routeIndex = places[selected].route;
-    if (routeIndex === undefined) return;
-    const planner = document.getElementById('poi');
-    if (!planner || planner.disabled) return;
-    if (planner.options.length > routeIndex) {
-      planner.selectedIndex = routeIndex;
-      planner.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  });
+  function showLinkedRoute() {
+    const id = location.hash.slice('#trasa-'.length);
+    if (location.hash.startsWith('#trasa-') && places[id] && document.getElementById('trasa-' + id))
+      draw(id, places[id].mode);
+  }
+  draw(selected, mode);
+  showLinkedRoute();
+  window.addEventListener('hashchange', showLinkedRoute);
 })();

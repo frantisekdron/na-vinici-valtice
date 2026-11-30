@@ -15,7 +15,7 @@ const back = document.getElementById('back');
 const site = new URL('../../', location.href);
 const title = 'Byt ' + flat + ' · prohlídka 360°';
 document.title = document.getElementById('title').textContent = title;
-back.href = site.href + '?byt=' + flat + '#byty';
+back.href = site.href + '?byt=' + flat + '#otevrit-dum';
 try {
   const target = new URL(params.get('zpet') || back.href, location.href);
   if (target.origin === site.origin && target.pathname.startsWith(site.pathname)) back.href = target.href;

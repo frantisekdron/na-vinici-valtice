@@ -196,19 +196,27 @@ function drawFlat() {
   drawLegend();
   updateReserveLink();
 }
-function rememberSelection(anchor) {
+function rememberSelection(anchor, state = null, push = false) {
   const target = new URL(location.href);
   target.searchParams.set('byt', flat);
   if (floor === 'pp') target.searchParams.set('podlazi', 'pp');
   else target.searchParams.delete('podlazi');
   target.hash = anchor;
-  history.replaceState(null, '', target);
+  if (push) history.pushState(state, '', target);
+  else history.replaceState(state, '', target);
 }
-function pickFlat(number, level, source) {
+function pickFlat(number, level, source, fromHistory = false) {
   flat = Number(number);
   if (level) floor = level;
   drawFlat();
-  rememberSelection('byty');
+  if (!fromHistory) {
+    const modal = byId('house-dialog').open;
+    const entering = !history.state?.viniceRoom && Boolean(source) && location.hash !== '#pudorys-3d';
+    if (entering) {
+      history.replaceState({viniceHouse:{modal,open:byId('inside-zones').style.display !== 'none'}}, '');
+    }
+    rememberSelection('byty', {viniceRoom:{flat, floor, modal}}, entering);
+  }
   document.dispatchEvent(new CustomEvent('na-vinici-vyber', {detail:{flat, floor, source}}));
 }
 document.addEventListener('na-vinici-byty', updateReserveLink);

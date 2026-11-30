@@ -7,6 +7,9 @@
   const inlineHost = get('otevrit-dum');
   const layout = inlineHost.querySelector('.selector-layout');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionChoice = get('house-motion');
+  let motionRequested = false;
+  function reduceMotion() { return reduced.matches && !motionRequested; }
   const labels = layout.querySelector('.plate-labels');
   const insideZones = get('inside-zones');
   const key = get('model-key');
@@ -14,14 +17,18 @@
   const openPoster = 'assets/vyber/podlazi.webp?v=60';
   let state = 'closed';
   let generation = 0;
-  let prepared;
-  let objectUrl;
+  const exteriorBack = get('house-exterior');
+  const clips = new Map();
+  let motionOpens = true;
+  let pendingFlat = null;
+  let motionTimeout;
 
   function modelSources(src) {
     const stem = src.split('.webp')[0];
     return stem + '-640.webp 640w, ' + stem + '-960.webp 960w, ' + src + ' 1440w';
   }
   function draw() {
+    motionChoice.hidden = !reduceMotion() || Boolean(selection) || state !== 'closed';
     const open = state === 'open';
     const loading = state === 'loading';
     const picking = open && !selection;
@@ -29,7 +36,9 @@
     trigger.setAttribute('aria-disabled', String(state !== 'closed'));
     trigger.firstElementChild.textContent = loading ? 'Načítání…' : 'Otevřít dům ↗';
     video.hidden = state !== 'playing';
-    const src = open ? openPoster : closedPoster;
+    exteriorBack.hidden = !(open || selection) || state === 'playing';
+    const outside = state === 'closed' || ((loading || state === 'playing') && motionOpens);
+    const src = outside ? closedPoster : openPoster;
     if (poster.getAttribute('src') !== src) {
       poster.srcset = modelSources(src);
       poster.src = src;
@@ -39,83 +48,70 @@
     labels.hidden = !picking;
     key.textContent = picking ? 'Dům je otevřený. Vyberte byt v podlaží.' : loading ? 'Načítání animace' : '';
   }
-  // Download the short clip before playback so a slow connection cannot interrupt the opening.
-  function prepare() {
-    if (prepared) return prepared;
-    prepared = (async () => {
-      const mobile = matchMedia('(max-width: 680px)').matches;
-      const url = 'assets/vyber/' + (mobile ? 'rez-60-mobil.mp4' : 'rez-60.mp4');
-      const endPoster = new Image();
-      endPoster.sizes = poster.sizes;
-      endPoster.srcset = modelSources(openPoster);
-      endPoster.src = openPoster;
-      endPoster.decode().catch(() => {});
-      const response = await fetch(url, {signal: AbortSignal.timeout(15000)});
-      if (!response.ok) throw new Error(String(response.status));
-      const blob = await response.blob();
-      if (!blob.size) throw new Error('Empty animation');
-      objectUrl = URL.createObjectURL(blob);
-      await new Promise((resolve, reject) => {
-        const cleanup = () => {
-          video.removeEventListener('loadeddata', loaded);
-          video.removeEventListener('error', failed);
-        };
-        const loaded = () => { cleanup(); resolve(); };
-        const failed = () => { cleanup(); reject(new Error('Video unavailable')); };
-        video.addEventListener('loadeddata', loaded);
-        video.addEventListener('error', failed);
-        video.preload = 'auto';
-        video.src = objectUrl;
-        video.load();
-      });
-    })().catch(error => {
-      prepared = undefined;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-      objectUrl = undefined;
-      throw error;
-    });
-    return prepared;
+  function prepare(opens) {
+    const suffix = matchMedia('(max-width: 680px)').matches ? '-mobil' : '';
+    const url = 'assets/vyber/' + (opens ? 'rez-60' : 'zavrit-60') + suffix + '.mp4';
+    if (!clips.has(url)) {
+      const request = fetch(url, {signal: AbortSignal.timeout(16000)}).then(async response => {
+        if (!response.ok) throw new Error('Video není dostupné');
+        return URL.createObjectURL(await response.blob());
+      }).catch(error => { clips.delete(url); throw error; });
+      clips.set(url, request);
+    }
+    return clips.get(url);
   }
-  function warm() { prepare().catch(() => {}); }
-  function finishOpening(moveFocus = false) {
+  function settleHouse(open, focus = false) {
     ++generation;
+    clearTimeout(motionTimeout);
     video.pause();
-    state = 'open';
+    state = open ? 'open' : 'closed';
     draw();
-    if (moveFocus && !selection) {
-      const target = insideZones.querySelector('[data-pick][aria-pressed=true]') || insideZones.querySelector('[data-pick]');
+    if (pendingFlat) {
+      if (!open) { playHouse(true); return; }
+      const next = pendingFlat;
+      pendingFlat = null;
+      showFlat(next);
+    } else if (focus && !selection) {
+      const target = open ? insideZones.querySelector('[data-pick][aria-pressed=true]') || insideZones.querySelector('[data-pick]') : trigger;
       target.focus({preventScroll:true});
     }
   }
-  async function start() {
-    if (state !== 'closed' || selection) return;
-    if (reduced.matches) { finishOpening(true); return; }
+  async function playHouse(opens) {
+    if (state === 'loading' || state === 'playing') return;
+    if (state === (opens ? 'open' : 'closed')) return;
+    motionOpens = opens;
+    if (reduceMotion()) { settleHouse(opens, true); return; }
     const token = ++generation;
     state = 'loading';
     draw();
-    const timeout = setTimeout(() => {
-      if (generation === token) finishOpening();
-    }, 16000);
+    const complete = () => { if (token === generation) settleHouse(opens, document.activeElement === trigger || document.activeElement === exteriorBack); };
+    motionTimeout = setTimeout(complete, 18000);
     try {
-      await prepare();
-      if (generation !== token) return;
-      video.currentTime = 0;
-      await video.play();
-      if (generation !== token) return;
+      const url = await prepare(opens);
+      if (token !== generation) return;
+      video.src = url;
       state = 'playing';
       draw();
-    } catch {
-      if (generation === token) finishOpening();
-    } finally { clearTimeout(timeout); }
+      await video.play();
+      if (token !== generation) return;
+      clearTimeout(motionTimeout);
+      motionTimeout = setTimeout(complete, ((video.duration || 6) + 5) * 1000);
+    } catch { complete(); }
   }
   video.addEventListener('ended', () => {
-    if (state === 'playing') finishOpening(document.activeElement === document.body || document.activeElement === trigger);
+    if (state === 'playing' && video.ended) settleHouse(motionOpens, document.activeElement === document.body);
   });
   video.addEventListener('error', () => {
-    if (state === 'playing') finishOpening();
+    if (state === 'playing' && video.error) settleHouse(motionOpens);
   });
-  trigger.addEventListener('click', start);
-  if (!reduced.matches) {
+  trigger.addEventListener('click', () => playHouse(true));
+  motionChoice.addEventListener('click', () => {
+    motionRequested = true;
+    playHouse(true);
+  });
+  reduced.addEventListener('change', () => { motionRequested = false; draw(); });
+  if (!reduceMotion() && 'IntersectionObserver' in window) {
+    const warm = () => prepare(true).catch(() => {});
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); warm(); }
     }, {rootMargin:'250px'});
@@ -126,9 +122,6 @@
       control.addEventListener('touchstart', warm, {once:true, passive:true});
     });
   }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && (state === 'playing' || state === 'loading')) finishOpening();
-  });
 
   const frame = get('model-frame');
   const flatStage = get('flat-stage');
@@ -238,7 +231,7 @@
     const wasOpen = !flatStage.hidden;
     const fromModel = source?.matches('[data-pick]');
     if (fromModel || source?.matches('[data-flat]')) opener = source;
-    finishOpening();
+    settleHouse(true);
     stopTransitions();
     stopFlight();
     stopOrbit();
@@ -260,12 +253,12 @@
     labels.hidden = true;
     if (fromModel) back.focus({preventScroll:true});
     if (source?.matches('[data-flat]') && frame.getBoundingClientRect().bottom < 90)
-      frame.scrollIntoView({behavior:reduced.matches ? 'instant' : 'smooth', block:'center'});
+      frame.scrollIntoView({behavior:reduceMotion() ? 'instant' : 'smooth', block:'center'});
     const image = new Image();
     image.alt = description;
     const asset = 'assets/vyber/byty/byt-' + flat + '-' + floor;
     image.src = asset + '.webp';
-    const pendingClip = reduced.matches ? null : loadFlight('assets/vyber/byty/vstup-' + flat + '-' + floor + '.mp4');
+    const pendingClip = reduceMotion() ? null : loadFlight('assets/vyber/byty/vstup-' + flat + '-' + floor + '.mp4?v=pohyb2');
     orbitButton.disabled = true;
     get('orbit-status').textContent = 'Načítání půdorysu…';
     try {
@@ -322,7 +315,7 @@
         document.head.append(link);
       }
     } else mountModel();
-    if (reduced.matches) return;
+    if (reduceMotion()) return;
     if (source?.matches('#sheet-enter, #tour-choice')) {
       const departure = get('floor-img').cloneNode(false);
       departure.removeAttribute('id');
@@ -414,7 +407,7 @@
     orbitButton.textContent = 'Půdorys shora';
     get('orbit-status').textContent = 'Vstup do podlaží…';
     if (liveState === 'static-plan') openPanorama();
-    else if (liveState === 'ready') requestEntry(reduced.matches);
+    else if (liveState === 'ready') requestEntry(reduceMotion());
     else mountModel();
   }
   enterButton.addEventListener('click', enterFromPlan);
@@ -460,7 +453,7 @@
     clearTimeout(orbitTimeout);
     liveState = state;
     if (state === 'ready') {
-      if (intention === 'inside') requestEntry(hasArrivalFilm || reduced.matches);
+      if (intention === 'inside') requestEntry(hasArrivalFilm || reduceMotion());
       else {
         embed.classList.add('ready');
         get('orbit-status').textContent = 'Tahem otočíte půdorys. Kliknutím do místnosti vstoupíte dovnitř.';
@@ -472,19 +465,36 @@
       get('orbit-status').textContent = 'Vstup do podlaží…';
     } else revealInterior();
   });
-  back.addEventListener('click', () => {
-    restoreHouse(true);
-  });
+  function returnToHouse(exterior) {
+    pendingFlat = null;
+    restoreHouse(!exterior);
+    if (exterior) playHouse(false);
+    const url = new URL(location.href);
+    url.hash = dialog.open ? 'otevrit-dum' : 'byty';
+    history.replaceState({viniceHouse:{open:!exterior, modal:dialog.open}}, '', url);
+  }
+  back.addEventListener('click', () => returnToHouse(false));
+  exteriorBack.addEventListener('click', () => returnToHouse(true));
   flatControls.querySelectorAll('[data-plan-level]').forEach(button => button.addEventListener('click', () => {
     if (selection && selection.floor !== button.dataset.planLevel)
       pickFlat(selection.flat, button.dataset.planLevel, button);
   }));
-  document.addEventListener('na-vinici-vyber', event => showFlat(event.detail));
-  document.addEventListener('na-vinici-zmena-pudorysu', () => restoreHouse());
+  document.addEventListener('na-vinici-vyber', event => {
+    const next = event.detail;
+    if (next.source?.matches('[data-flat]') && state !== 'open') {
+      pendingFlat = next;
+      if (state === 'closed') playHouse(true);
+    } else {
+      pendingFlat = null;
+      showFlat(next);
+    }
+  });
+  document.addEventListener('na-vinici-zmena-pudorysu', () => { pendingFlat = null; restoreHouse(); });
 
   function openTheatre(openHouse) {
     if (dialog.open) return;
-    if (state === 'playing' || state === 'loading') finishOpening();
+    pendingFlat = null;
+    if (state === 'playing' || state === 'loading') settleHouse(motionOpens);
     if (openHouse) restoreHouse();
     const reopen = !openHouse && selection;
     if (reopen) stopOrbit();
@@ -495,15 +505,39 @@
       if (intention === 'orbit') showOrbit();
       else mountModel();
     }
-    if (openHouse) start();
+    if (openHouse) playHouse(true);
   }
   function restoreInline() {
     if (dialog.open) return;
-    if (state === 'playing' || state === 'loading') finishOpening();
+    pendingFlat = null;
+    if (state === 'playing' || state === 'loading') settleHouse(false);
     restoreHouse();
     inlineHost.append(layout);
+    if (history.state?.viniceRoom || history.state?.viniceHouse?.modal) {
+      history.replaceState({viniceHouse:{open:state === 'open', modal:false}}, '');
+    }
     if (location.hash === '#otevrit-dum') history.replaceState(null, '', location.pathname + location.search + '#byty');
   }
+  window.addEventListener('popstate', event => {
+    const room = event.state?.viniceRoom;
+    const house = event.state?.viniceHouse;
+    if (!room && !house) return;
+    pendingFlat = null;
+    restoreHouse();
+    const view = room || house;
+    if (view.modal && !dialog.open) openTheatre(false);
+    else if (!view.modal && dialog.open) dialog.close();
+    if (room) {
+      pickFlat(room.flat, room.floor, null, true);
+    } else {
+      settleHouse(house.open);
+      const params = new URLSearchParams(location.search);
+      flat = ['1','2','3'].includes(params.get('byt')) ? Number(params.get('byt')) : 1;
+      floor = params.get('podlazi') === 'pp' ? 'pp' : 'np';
+      drawFlat();
+      (house.open ? insideZones.querySelector('[data-pick]') : trigger).focus({preventScroll:true});
+    }
+  });
   get('rez-enlarge').addEventListener('click', () => openTheatre(false));
   get('close-house').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', restoreInline);

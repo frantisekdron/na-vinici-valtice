@@ -315,3 +315,10 @@ body:has(#house-dialog[open]) { overflow: hidden; }
   .gallery-rooms.four-rooms { --card-width: 75%; --middle-x: 22%; --middle-scale: .9; --back-x: 41%; --back-scale: .82; }
   .four-rooms [data-slot="3"] { transform: translateX(58%) scale(.75); }
 }
+
+#house-exterior, #house-motion {
+  position: absolute; z-index: 4; top: 9px; left: 9px; min-height: 40px;
+  padding: 6px 12px; border: 1px solid #d4c298; border-radius: 20px;
+  color: #fff6df; background: #25382df2; cursor: pointer; font: 600 .8rem var(--sans);
+}
+#house-exterior:focus-visible, #house-motion:focus-visible { outline: 3px solid #efcf7f; outline-offset: 2px; }

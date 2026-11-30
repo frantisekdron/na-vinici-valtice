@@ -19,8 +19,8 @@ if (destination.origin !== site.origin || !destination.pathname.startsWith(site.
   current.searchParams.delete('zpetText');
 }
 if (!current.searchParams.has('zpet')) {
-  current.searchParams.set('zpet', site.href + '?byt=2#byty');
-  current.searchParams.set('zpetText', 'Na přehled bytů');
+  current.searchParams.set('zpet', site.href + '?byt=2#otevrit-dum');
+  current.searchParams.set('zpetText', 'Zpět na dům');
 }
 history.replaceState(null, '', current);
 </script>
@@ -28,7 +28,7 @@ history.replaceState(null, '', current);
 <script id="tour-engine" type="module" crossorigin src="../engine/index-DtVO_4_e.js?v=20261129.2"></script>
 </head>
 <body>
-<div id="app"></div><a class="navrat" href="../../?byt=2#byty">← Přehled bytů</a>
+<div id="app"></div><a class="navrat" href="../../?byt=2#otevrit-dum">← Zpět na dům</a>
 <a id="panorama-link" data-flat="2" href="../panorama/?byt=2">360° po místnostech</a>
 <script src="../tour-recovery.js"></script>
 <noscript>Pro zobrazení prohlídky prosím povolte JavaScript.</noscript>

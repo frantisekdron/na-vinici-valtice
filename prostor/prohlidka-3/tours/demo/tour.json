@@ -2955,8 +2955,8 @@
     "facing": "E",
     "size": 55,
     "y": 1.05,
-    "video": "video/film.mp4",
-    "videoSd": "video/film-sd.mp4",
+    "video": "video/film.mp4?v=vo1130",
+    "videoSd": "video/film-sd.mp4?v=vo1130",
     "poster": "video/film-poster.jpg",
     "videoOnDemand": true
    }

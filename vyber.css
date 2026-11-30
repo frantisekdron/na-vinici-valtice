@@ -125,6 +125,8 @@
 #photo-dialog:not(.is-plan) #full-img { touch-action: pan-y pinch-zoom; }
 #photo-dialog { width: fit-content; max-width: min(96vw, 1500px); }
 #photo-dialog img { width: auto; max-width: min(89vw,1400px); max-height: 76dvh; }
+#photo-dialog.is-room { width: min(96vw, calc(128dvh + 28px), 1428px); }
+#photo-dialog.is-room img { width: 100%; height: auto; max-width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
 #photo-dialog.is-plan img { width: min(86vw,740px); height: 70dvh; }
 .dialog-foot { padding: 4px 2px; }
 .dialog-foot p { max-width: 62ch; }

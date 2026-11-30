@@ -68,6 +68,7 @@ function enlarge(button) {
   byId('full-img').src = image.src;
   byId('full-img').alt = image.alt;
   galleryPosition = galleryButtons.indexOf(button);
+  lightbox.classList.toggle('is-room', galleryPosition >= 0);
   if (galleryPosition >= 0) selectRoom(galleryPosition);
   byId('dialog-gallery').hidden = galleryPosition < 0;
   byId('full-caption').textContent = image.alt;

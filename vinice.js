@@ -245,17 +245,28 @@ mapButton.addEventListener('click',()=>{
  if (places) showPlace(); else map.src=map.dataset.src;
 });
 
-// The film is below the tours. Fetch its poster when the viewer approaches it.
 const filmPlayer = byId('film-video');
-function loadFilmPoster() {
-  if (!filmPlayer.poster) filmPlayer.poster = filmPlayer.dataset.poster;
-}
 if ('IntersectionObserver' in window) {
-  const filmObserver = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) {
-      loadFilmPoster();
-      filmObserver.disconnect();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let inView = false;
+  let mayAutoplay = true;
+  function syncFilmPlayback() {
+    if (document.hidden || !inView) {
+      if (!filmPlayer.paused && !filmPlayer.ended) {
+        mayAutoplay = true;
+        filmPlayer.pause();
+      }
+    } else if (mayAutoplay && filmPlayer.paused && !filmPlayer.ended && !reducedMotion.matches) {
+      mayAutoplay = false;
+      filmPlayer.play().catch(() => {}); // Native controls remain available when autoplay is blocked.
     }
-  }, {rootMargin:'400px'});
+  }
+  filmPlayer.addEventListener('play', () => { mayAutoplay = false; });
+  const filmObserver = new IntersectionObserver(entries => {
+    const entry = entries[entries.length - 1];
+    inView = entry.intersectionRatio >= .25;
+    syncFilmPlayback();
+  }, {threshold: [0, .25]});
   filmObserver.observe(filmPlayer);
-} else loadFilmPoster();
+  document.addEventListener('visibilitychange', syncFilmPlayback);
+}

@@ -15,7 +15,11 @@ document.addEventListener('keydown', event => {
 const slides = [
   ['zahrady', 'Pohled ze zahrad', 'Vizualizace domu z jihozápadu s terasami a soukromými zahradami', 1700],
   ['pozemek', 'Dům v krajině', 'Vizualizace domu a zahrad z nadhledu'],
-  ['hero', 'Pohled z ulice', 'Vizualizace vstupů do bytů a parkování před domem', 2000]
+  ['hero', 'Pohled z ulice', 'Vizualizace vstupů do bytů a parkování před domem', 2000],
+  ['dum-a-zahrady', 'Terasy a zahrady', 'Vizualizace tří teras a zahrad při pohledu šikmo shora', 1680],
+  ['zahrady-a-okoli', 'Zahrady a okolní zástavba', 'Vizualizace zahradní fasády s výhledem na okolní domy a vinice', 1680],
+  ['ulice-shora', 'Ulice Na Vinici shora', 'Vizualizace domu a jeho polohy u křižovatky v ulici Na Vinici', 1680],
+  ['dum-a-valtice', 'Dům s Valticemi v pozadí', 'Vizualizace domu na okraji Valtic s městem v pozadí', 1680]
 ];
 let slide = 0, heroUsed = false;
 function showSlide(number) {
@@ -25,7 +29,9 @@ function showSlide(number) {
   else image.removeAttribute('srcset');
   image.alt = alt;
   image.src = 'assets/' + asset + '.webp';
-  byId('hero-caption').textContent = '0' + (slide + 1) + ' / 03　 ' + title;
+  const position = String(slide + 1).padStart(2, '0');
+  const total = String(slides.length).padStart(2, '0');
+  byId('hero-caption').textContent = position + ' / ' + total + '　 ' + title;
 }
 byId('hprev').onclick = () => { heroUsed = true; showSlide(slide - 1); };
 byId('hnext').onclick = () => { heroUsed = true; showSlide(slide + 1); };

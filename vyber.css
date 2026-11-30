@@ -307,3 +307,11 @@ body:has(#house-dialog[open]) { overflow: hidden; }
 #sheet-enter { position: relative; }
 #sheet-enter::after { position: absolute; right: 4px; bottom: 4px; background: var(--wine); color: #fff8e1; }
 .walk-photo .model-symbol { width: clamp(64px,7vw,96px); height: clamp(70px,7.6vw,104px); border-radius: 0; font-size: clamp(28px,3vw,42px); }
+
+.gallery-rooms.four-rooms { --card-width: 43%; --middle-x: 91%; --middle-scale: .77; --back-x: 150%; --back-scale: .65; }
+.four-rooms [data-slot="3"] { z-index: 0; transform: translateX(174%) scale(.58); }
+#room-choices { flex-wrap: wrap; row-gap: 0; }
+@media (max-width:650px) {
+  .gallery-rooms.four-rooms { --card-width: 75%; --middle-x: 22%; --middle-scale: .9; --back-x: 41%; --back-scale: .82; }
+  .four-rooms [data-slot="3"] { transform: translateX(58%) scale(.75); }
+}

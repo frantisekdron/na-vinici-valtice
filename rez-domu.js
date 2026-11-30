@@ -17,6 +17,10 @@
   let prepared;
   let objectUrl;
 
+  function modelSources(src) {
+    const stem = src.split('.webp')[0];
+    return stem + '-640.webp 640w, ' + stem + '-960.webp 960w, ' + src + ' 1440w';
+  }
   function draw() {
     const open = state === 'open';
     const loading = state === 'loading';
@@ -26,7 +30,10 @@
     trigger.firstElementChild.textContent = loading ? 'Načítání…' : 'Otevřít dům ↗';
     video.hidden = state !== 'playing';
     const src = open ? openPoster : closedPoster;
-    if (poster.getAttribute('src') !== src) poster.src = src;
+    if (poster.getAttribute('src') !== src) {
+      poster.srcset = modelSources(src);
+      poster.src = src;
+    }
     poster.alt = open ? 'Otevřený dům se zahradním a vstupním podlažím' : 'Zavřený dům při pohledu ze zahrad';
     insideZones.style.display = picking ? '' : 'none';
     labels.hidden = !picking;
@@ -39,6 +46,8 @@
       const mobile = matchMedia('(max-width: 680px)').matches;
       const url = 'assets/vyber/' + (mobile ? 'rez-60-mobil.mp4' : 'rez-60.mp4');
       const endPoster = new Image();
+      endPoster.sizes = poster.sizes;
+      endPoster.srcset = modelSources(openPoster);
       endPoster.src = openPoster;
       endPoster.decode().catch(() => {});
       const response = await fetch(url, {signal: AbortSignal.timeout(15000)});

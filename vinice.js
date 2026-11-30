@@ -21,7 +21,7 @@ let slide = 0, heroUsed = false;
 function showSlide(number) {
   slide = (number + slides.length) % slides.length;
   const [asset, title, alt, width] = slides[slide], image = byId('hero-img');
-  if (width) image.srcset = 'assets/' + asset + '-800.webp 800w, assets/' + asset + '-1280.webp 1280w, assets/' + asset + '.webp ' + width + 'w';
+  if (width) image.srcset = [480, 800, 960, 1280].map(w => 'assets/' + asset + '-' + w + '.webp ' + w + 'w').concat('assets/' + asset + '.webp ' + width + 'w').join(', ');
   else image.removeAttribute('srcset');
   image.alt = alt;
   image.src = 'assets/' + asset + '.webp';
@@ -39,8 +39,8 @@ document.addEventListener('na-vinici-obsah', event => preferredHero(event.detail
 preferredHero(window.naViniciObsah);
 
 const lightbox = byId('photo-dialog');
-const galleryButtons = [...document.querySelectorAll('[data-room]')];
-const roomChoices = [...byId('room-choices').querySelectorAll('button')];
+let galleryButtons = [];
+let roomChoices = [];
 let frontRoom = 0;
 function selectRoom(index) {
   frontRoom = (index + galleryButtons.length) % galleryButtons.length;
@@ -51,7 +51,10 @@ function selectRoom(index) {
     roomChoices[i].setAttribute('aria-pressed', String(!slot));
   });
 }
-roomChoices.forEach((choice, index) => choice.addEventListener('click', () => selectRoom(index)));
+byId('room-choices').addEventListener('click', event => {
+  const index = roomChoices.indexOf(event.target.closest('button'));
+  if (index >= 0) selectRoom(index);
+});
 byId('gallery').addEventListener('keydown', event => {
   if (!event.target.closest('[data-room], #room-choices button')) return;
   const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
@@ -151,16 +154,21 @@ function drawLegend() {
 function drawGallery() {
   if (drawnGallery === flat) return;
   drawnGallery = flat;
-  const label = flat === 3 ? 'Vizualizace z 3D modelu' : 'Vizualizace';
+  const gallery = byId('gallery');
+  gallery.querySelectorAll('[data-only-flat]').forEach(el => { el.hidden = el.dataset.onlyFlat !== String(flat); });
+  galleryButtons = [...gallery.querySelectorAll('figure:not([hidden]) [data-room]')];
+  roomChoices = [...gallery.querySelectorAll('#room-choices button:not([hidden])')];
+  byId('room-deck').classList.toggle('four-rooms', galleryButtons.length === 4);
+  const label = 'Vizualizace';
   byId('gallery-title').textContent = 'Interiér bytu ' + flat;
   byId('room-visual-label').textContent = label;
   galleryButtons.forEach((button, index) => {
     const room = roomChoices[index].textContent;
     const image = button.querySelector('img');
     image.alt = room + ' · Byt ' + flat + ' · ' + label;
-    const name = 'byt-' + flat + '-' + button.dataset.room + '.webp';
+    const name = 'byt-' + flat + '-' + button.dataset.room + '.webp' + (flat === 3 ? '?v=j3final' : '');
     const original = 'assets/interiery/' + name;
-    image.srcset = 'assets/nahledy/' + name + ' 640w, ' + original + (flat === 3 ? ' 960w' : ' 1600w');
+    image.srcset = 'assets/nahledy/' + name + ' 640w, ' + original + ' 1600w';
     image.src = original;
   });
   selectRoom(0);

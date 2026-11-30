@@ -20,7 +20,6 @@
   const exteriorBack = get('house-exterior');
   const clips = new Map();
   let motionOpens = true;
-  let pendingFlat = null;
   let motionTimeout;
 
   function modelSources(src) {
@@ -65,12 +64,7 @@
     state = open ? 'open' : 'closed';
     if (!open) houseMotionRequested = false;
     draw();
-    if (pendingFlat) {
-      if (!open) { playHouse(true); return; }
-      const next = pendingFlat;
-      pendingFlat = null;
-      showFlat(next);
-    } else if (focus && !selection) {
+    if (focus && !selection) {
       const target = open ? insideZones.querySelector('[data-pick][aria-pressed=true]') || insideZones.querySelector('[data-pick]') : trigger;
       target.focus({preventScroll:true});
     }
@@ -118,7 +112,6 @@
     });
   }
 
-  const frame = get('model-frame');
   const flatStage = get('flat-stage');
   const flatControls = get('flat-controls');
   const mount = get('orbit-mount');
@@ -225,7 +218,7 @@
     const token = ++revision;
     const wasOpen = !flatStage.hidden;
     const fromModel = source?.matches('[data-pick]');
-    if (fromModel || source?.matches('[data-flat]')) opener = source;
+    if (fromModel) opener = source;
     settleHouse(true);
     stopTransitions();
     stopFlight();
@@ -247,8 +240,6 @@
     zones.style.visibility = 'hidden';
     labels.hidden = true;
     if (fromModel) back.focus({preventScroll:true});
-    if (source?.matches('[data-flat]') && frame.getBoundingClientRect().bottom < 90)
-      frame.scrollIntoView({behavior:reduceMotion() ? 'instant' : 'smooth', block:'center'});
     const image = new Image();
     image.alt = description;
     const asset = 'assets/vyber/byty/byt-' + flat + '-' + floor;
@@ -461,7 +452,6 @@
     } else revealInterior();
   });
   function returnToHouse(exterior) {
-    pendingFlat = null;
     restoreHouse(!exterior);
     if (exterior) playHouse(false);
     const url = new URL(location.href);
@@ -474,21 +464,10 @@
     if (selection && selection.floor !== button.dataset.planLevel)
       pickFlat(selection.flat, button.dataset.planLevel, button);
   }));
-  document.addEventListener('na-vinici-vyber', event => {
-    const next = event.detail;
-    if (next.source?.matches('[data-flat]') && state !== 'open') {
-      pendingFlat = next;
-      if (state === 'closed') playHouse(true);
-    } else {
-      pendingFlat = null;
-      showFlat(next);
-    }
-  });
-  document.addEventListener('na-vinici-zmena-pudorysu', () => { pendingFlat = null; restoreHouse(); });
+  document.addEventListener('na-vinici-vyber', event => showFlat(event.detail));
 
   function openTheatre(openHouse) {
     if (dialog.open) return;
-    pendingFlat = null;
     if (state === 'playing' || state === 'loading') settleHouse(motionOpens);
     if (openHouse) restoreHouse();
     const reopen = !openHouse && selection;
@@ -504,7 +483,6 @@
   }
   function restoreInline() {
     if (dialog.open) return;
-    pendingFlat = null;
     if (state === 'playing' || state === 'loading') settleHouse(false);
     restoreHouse();
     inlineHost.append(layout);
@@ -514,10 +492,15 @@
     if (location.hash === '#otevrit-dum') history.replaceState(null, '', location.pathname + location.search + '#byty');
   }
   window.addEventListener('popstate', event => {
+    const plan = event.state?.vinicePlan;
+    if (plan) {
+      restoreHouse();
+      showPlan(plan.flat, plan.floor, true);
+      return;
+    }
     const room = event.state?.viniceRoom;
     const house = event.state?.viniceHouse;
     if (!room && !house) return;
-    pendingFlat = null;
     restoreHouse();
     const view = room || house;
     if (view.modal && !dialog.open) openTheatre(false);
@@ -537,16 +520,8 @@
   get('close-house').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', restoreInline);
   get('details-jump').addEventListener('click', event => {
-    if (!dialog.open) return;
     event.preventDefault();
-    dialog.addEventListener('close', () => {
-      const detail = get('detail');
-      detail.tabIndex = -1;
-      detail.focus({preventScroll:true});
-      detail.scrollIntoView({behavior:'instant', block:'start'});
-      history.replaceState(null, '', location.pathname + location.search + '#detail');
-    }, {once:true});
-    dialog.close();
+    showPlan(flat, floor);
   });
   document.querySelectorAll('[data-open-house]').forEach(el => el.addEventListener('click', event => {
     event.preventDefault();

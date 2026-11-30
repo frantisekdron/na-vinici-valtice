@@ -190,8 +190,6 @@ function drawFlat() {
   byId('technical-plan').href = 'assets/byt-' + flat + '-' + floor + '.webp';
   byId('tour-choice').href = 'prostor/prohlidka-' + flat + '/?start=' + (floor === 'pp' ? 'obyvak' : 'pokoj-12');
   byId('tour-choice').textContent = 'Vstoupit do ' + (floor === 'pp' ? 'zahradního' : 'vstupního') + ' podlaží →';
-  byId('model-tour-link').href = byId('tour-choice').href;
-  byId('model-tour-link').textContent = 'Plná 3D prohlídka bytu ' + flat + ' ↗';
   drawGallery();
   drawLegend();
   updateReserveLink();
@@ -212,7 +210,7 @@ function pickFlat(number, level, source, fromHistory = false) {
   if (!fromHistory) {
     const modal = byId('house-dialog').open;
     const entering = !history.state?.viniceRoom && Boolean(source) && location.hash !== '#pudorys-3d';
-    if (entering) {
+    if (entering && !history.state?.vinicePlan) {
       history.replaceState({viniceHouse:{modal,open:byId('inside-zones').style.display !== 'none'}}, '');
     }
     rememberSelection('byty', {viniceRoom:{flat, floor, modal}}, entering);
@@ -220,13 +218,33 @@ function pickFlat(number, level, source, fromHistory = false) {
   document.dispatchEvent(new CustomEvent('na-vinici-vyber', {detail:{flat, floor, source}}));
 }
 document.addEventListener('na-vinici-byty', updateReserveLink);
-document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => pickFlat(b.dataset.flat, null, b)));
-document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => { floor = b.dataset.floor; drawFlat(); rememberSelection('detail'); document.dispatchEvent(new Event('na-vinici-zmena-pudorysu')); }));
+function showPlan(number, level, fromHistory = false) {
+  const dialog = byId('house-dialog');
+  if (!fromHistory && !history.state?.vinicePlan) {
+    const open = byId('inside-zones').style.display !== 'none';
+    rememberSelection(dialog.open ? 'otevrit-dum' : 'byty', {viniceHouse:{open, modal:dialog.open}});
+  }
+  flat = Number(number);
+  floor = level;
+  drawFlat();
+  if (!fromHistory) rememberSelection('detail', {vinicePlan:{flat, floor}}, !history.state?.vinicePlan);
+  if (dialog.open) dialog.close();
+  const detail = byId('detail');
+  detail.tabIndex = -1;
+  detail.focus({preventScroll:true});
+  detail.scrollIntoView({behavior:'instant', block:'start'});
+}
+document.querySelectorAll('[data-flat]').forEach(b => b.addEventListener('click', () => showPlan(b.dataset.flat, floor)));
+document.querySelectorAll('[data-floor]').forEach(b => b.addEventListener('click', () => {
+  floor = b.dataset.floor;
+  drawFlat();
+  rememberSelection('detail', {vinicePlan:{flat, floor}});
+}));
 document.querySelectorAll('[data-pick]').forEach(hit => {
-  hit.addEventListener('click', () => pickFlat(hit.dataset.pick, hit.dataset.level, hit));
+  hit.addEventListener('click', () => showPlan(hit.dataset.pick, hit.dataset.level));
   hit.addEventListener('keydown', event => {
     if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault(); pickFlat(hit.dataset.pick, hit.dataset.level, hit);
+      event.preventDefault(); showPlan(hit.dataset.pick, hit.dataset.level);
     }
   });
 });

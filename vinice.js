@@ -40,6 +40,27 @@ preferredHero(window.naViniciObsah);
 
 const lightbox = byId('photo-dialog');
 const galleryButtons = [...document.querySelectorAll('[data-room]')];
+const roomChoices = [...byId('room-choices').querySelectorAll('button')];
+let frontRoom = 0;
+function selectRoom(index) {
+  frontRoom = (index + galleryButtons.length) % galleryButtons.length;
+  galleryButtons.forEach((button, i) => {
+    const slot = (i - frontRoom + galleryButtons.length) % galleryButtons.length;
+    button.closest('figure').dataset.slot = slot;
+    button.setAttribute('aria-label', (slot ? 'Zobrazit' : 'Zvětšit') + ' · ' + button.querySelector('img').alt);
+    roomChoices[i].setAttribute('aria-pressed', String(!slot));
+  });
+}
+roomChoices.forEach((choice, index) => choice.addEventListener('click', () => selectRoom(index)));
+byId('gallery').addEventListener('keydown', event => {
+  if (!event.target.closest('[data-room], #room-choices button')) return;
+  const step = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+  if (!step) return;
+  event.preventDefault();
+  selectRoom(frontRoom + step);
+  const controls = event.target.closest('#room-choices') ? roomChoices : galleryButtons;
+  controls[frontRoom].focus({preventScroll:true});
+});
 let galleryPosition = -1;
 function enlarge(button) {
   const image = button.dataset.zoomTarget ? byId(button.dataset.zoomTarget) : button.querySelector('img');
@@ -47,6 +68,7 @@ function enlarge(button) {
   byId('full-img').src = image.src;
   byId('full-img').alt = image.alt;
   galleryPosition = galleryButtons.indexOf(button);
+  if (galleryPosition >= 0) selectRoom(galleryPosition);
   byId('dialog-gallery').hidden = galleryPosition < 0;
   byId('full-caption').textContent = image.alt;
   lightbox.classList.toggle('is-plan', image.id === 'floor-img');
@@ -54,13 +76,40 @@ function enlarge(button) {
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-zoom]');
-  if (button) enlarge(button);
+  if (!button) return;
+  const room = galleryButtons.indexOf(button);
+  if (room >= 0 && room !== frontRoom) selectRoom(room);
+  else enlarge(button);
 });
 function stepRoom(step) {
   enlarge(galleryButtons[(galleryPosition + step + galleryButtons.length) % galleryButtons.length]);
 }
 byId('light-prev').onclick = () => stepRoom(-1);
 byId('light-next').onclick = () => stepRoom(1);
+lightbox.addEventListener('close', () => {
+  if (galleryPosition >= 0) galleryButtons[frontRoom].focus({preventScroll:true});
+});
+function swipeRooms(surface, advance) {
+  let start;
+  surface.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, {passive:true});
+  surface.addEventListener('touchcancel', () => { start = null; });
+  surface.addEventListener('touchend', event => {
+    if (!start) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+    start = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    if (advance(dx < 0 ? 1 : -1)) event.preventDefault();
+  }, {passive:false});
+}
+swipeRooms(byId('room-deck'), step => { selectRoom(frontRoom + step); return true; });
+swipeRooms(byId('full-img'), step => {
+  if (galleryPosition < 0) return false;
+  stepRoom(step);
+  return true;
+});
 lightbox.addEventListener('keydown', event => {
   if (galleryPosition < 0) return;
   if (event.key === 'ArrowLeft') stepRoom(-1);
@@ -103,17 +152,17 @@ function drawGallery() {
   drawnGallery = flat;
   const label = flat === 3 ? 'Vizualizace z 3D modelu' : 'Vizualizace';
   byId('gallery-title').textContent = 'Interiér bytu ' + flat;
-  galleryButtons.forEach(button => {
-    const figure = button.closest('figure'), room = figure.querySelector('strong').textContent;
+  byId('room-visual-label').textContent = label;
+  galleryButtons.forEach((button, index) => {
+    const room = roomChoices[index].textContent;
     const image = button.querySelector('img');
     image.alt = room + ' · Byt ' + flat + ' · ' + label;
     const name = 'byt-' + flat + '-' + button.dataset.room + '.webp';
     const original = 'assets/interiery/' + name;
     image.srcset = 'assets/nahledy/' + name + ' 640w, ' + original + (flat === 3 ? ' 960w' : ' 1600w');
     image.src = original;
-    button.setAttribute('aria-label', 'Zvětšit obrázek · ' + image.alt);
-    figure.querySelector('.vis-type').textContent = label;
   });
+  selectRoom(0);
 }
 function drawFlat() {
   const f = floors[floor], label = 'Byt ' + flat;

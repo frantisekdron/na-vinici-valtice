@@ -82,14 +82,47 @@
 .unit-gallery { padding: clamp(19px,2.6vw,40px); border-top: 1px solid var(--edge); }
 .gallery-head { margin-bottom: 16px; }
 .gallery-head > span,.vis-type { color: #635646; }
-.gallery-rooms { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(10px,1.4vw,21px); }
-.gallery-rooms button { position: relative; overflow: hidden; }
-.gallery-rooms img { aspect-ratio: 16/9; object-fit: cover; transition: transform .35s; }
-.gallery-rooms button:hover img { transform: scale(1.025); }
-.expand-symbol { position: absolute; bottom: 6px; right: 6px; color: white; background: #322c23dd; display: grid; place-items: center; width: 28px; height: 28px; font-size: 1rem; }
-.gallery-rooms figcaption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 9px; margin-top: 8px; }
-.gallery-rooms figcaption strong { font: 1.27rem var(--serif); }
-.vis-type { font-size: .61rem; font-weight: 600; letter-spacing: .04em; }
+.gallery-rooms {
+  --card-width: 50%; --middle-x: 90%; --back-x: 135%; --middle-scale: .76; --back-scale: .65;
+  display: grid; align-items: center; isolation: isolate; touch-action: pan-y pinch-zoom;
+}
+.gallery-rooms figure {
+  grid-area: 1 / 1; width: var(--card-width); min-width: 0; transform-origin: left center;
+  transition: transform .33s cubic-bezier(.2,.72,.2,1);
+}
+.gallery-rooms [data-slot="0"] { z-index: 3; }
+.gallery-rooms [data-slot="1"] { z-index: 2; transform: translateX(var(--middle-x)) scale(var(--middle-scale)); }
+.gallery-rooms [data-slot="2"] { z-index: 1; transform: translateX(var(--back-x)) scale(var(--back-scale)); }
+.gallery-rooms button {
+  position: relative; border: 3px solid #fffaf0; background: #fffaf0;
+  box-shadow: 0 3px 12px #42321d28; cursor: pointer;
+}
+.gallery-rooms [data-slot="0"] button { cursor: zoom-in; }
+.gallery-rooms img { display: block; width: 100%; height: auto; }
+.gallery-rooms figure:not([data-slot="0"]) button::after {
+  content: ""; position: absolute; inset: 0; background: #34281c12; pointer-events: none;
+}
+.gallery-rooms button:focus-visible, #room-choices button:focus-visible {
+  outline: 2px solid var(--wine); outline-offset: 3px;
+}
+.expand-symbol {
+  position: absolute; bottom: 8px; right: 8px; color: white; background: #283229de;
+  display: grid; place-items: center; width: 30px; height: 30px; font-size: 1.1rem;
+}
+.gallery-rooms figure:not([data-slot="0"]) .expand-symbol { display: none; }
+.room-switcher { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 12px; }
+#room-choices { display: flex; align-items: baseline; gap: clamp(12px, 2.4vw, 36px); }
+#room-choices button {
+  color: #625a4c; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  font: 400 clamp(16px,1.55vw,23px)/1.2 var(--serif); min-height: 44px; padding: 6px 0; cursor: pointer;
+}
+#room-choices [aria-pressed="true"] { color: var(--wine); border-color: currentColor; }
+@media (max-width:650px) {
+  .gallery-rooms { --card-width:81%; --middle-x:20%; --back-x:38%; --middle-scale:.90; --back-scale:.85; }
+  .gallery-rooms button { border-width: 2px; }
+  .room-switcher { margin-top: 6px; }
+}
+#photo-dialog:not(.is-plan) #full-img { touch-action: pan-y pinch-zoom; }
 #photo-dialog { width: fit-content; max-width: min(96vw, 1500px); }
 #photo-dialog img { width: auto; max-width: min(89vw,1400px); max-height: 76dvh; }
 #photo-dialog.is-plan img { width: min(86vw,740px); height: 70dvh; }
@@ -133,13 +166,8 @@
   .rooms li { gap: 4px; font-size: .77rem; padding-block: 4px; }
   .rooms h4 { font-size: 21px; }
   .rooms ol { margin-block: 8px; }
-  .gallery-rooms { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 8px; }
-  .gallery-rooms figure:first-child { grid-column: 1/-1; }
   .gallery-head > span { display: none; }
-  .gallery-rooms figcaption { flex-direction: column; }
-  .gallery-rooms figcaption strong { font-size: 1.14rem; }
   .flat-figures i { padding: 0; }
-  .gallery-rooms img { transition: none; }
 }
 @media (max-width:380px) {
   .flat-card { grid-template-columns: auto 1fr; }
@@ -149,7 +177,7 @@
   .rooms li { font-size: .74rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .unit-area polygon, .gallery-rooms img { transition: none; }
+  .unit-area polygon, .gallery-rooms figure { transition: none; }
 }
 .gallery-return { color: var(--wine); font-size: .82rem; text-decoration: underline; text-underline-offset: .25em; }
 .plan figcaption span { font-size: 1rem; line-height: 1; }

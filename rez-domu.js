@@ -7,9 +7,9 @@
   const inlineHost = get('otevrit-dum');
   const layout = inlineHost.querySelector('.selector-layout');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const motionChoice = get('house-motion');
-  let motionRequested = false;
-  function reduceMotion() { return reduced.matches && !motionRequested; }
+  let houseMotionRequested = false;
+  function reduceMotion() { return reduced.matches && !houseMotionRequested; }
+  reduced.addEventListener('change', () => { houseMotionRequested = false; });
   const labels = layout.querySelector('.plate-labels');
   const insideZones = get('inside-zones');
   const key = get('model-key');
@@ -28,13 +28,11 @@
     return stem + '-640.webp 640w, ' + stem + '-960.webp 960w, ' + src + ' 1440w';
   }
   function draw() {
-    motionChoice.hidden = !reduceMotion() || Boolean(selection) || state !== 'closed';
     const open = state === 'open';
     const loading = state === 'loading';
     const picking = open && !selection;
     trigger.hidden = Boolean(selection) || open || state === 'playing';
     trigger.setAttribute('aria-disabled', String(state !== 'closed'));
-    trigger.firstElementChild.textContent = loading ? 'Načítání…' : 'Otevřít dům ↗';
     video.hidden = state !== 'playing';
     exteriorBack.hidden = !(open || selection) || state === 'playing';
     const outside = state === 'closed' || ((loading || state === 'playing') && motionOpens);
@@ -65,6 +63,7 @@
     clearTimeout(motionTimeout);
     video.pause();
     state = open ? 'open' : 'closed';
+    if (!open) houseMotionRequested = false;
     draw();
     if (pendingFlat) {
       if (!open) { playHouse(true); return; }
@@ -76,10 +75,11 @@
       target.focus({preventScroll:true});
     }
   }
-  async function playHouse(opens) {
+  async function playHouse(opens, directClick = false) {
     if (state === 'loading' || state === 'playing') return;
     if (state === (opens ? 'open' : 'closed')) return;
     motionOpens = opens;
+    if (directClick) houseMotionRequested = true;
     if (reduceMotion()) { settleHouse(opens, true); return; }
     const token = ++generation;
     state = 'loading';
@@ -104,12 +104,7 @@
   video.addEventListener('error', () => {
     if (state === 'playing' && video.error) settleHouse(motionOpens);
   });
-  trigger.addEventListener('click', () => playHouse(true));
-  motionChoice.addEventListener('click', () => {
-    motionRequested = true;
-    playHouse(true);
-  });
-  reduced.addEventListener('change', () => { motionRequested = false; draw(); });
+  trigger.addEventListener('click', () => playHouse(true, true));
   if (!reduceMotion() && 'IntersectionObserver' in window) {
     const warm = () => prepare(true).catch(() => {});
     const observer = new IntersectionObserver(entries => {
@@ -505,7 +500,7 @@
       if (intention === 'orbit') showOrbit();
       else mountModel();
     }
-    if (openHouse) playHouse(true);
+    if (openHouse) playHouse(true, true);
   }
   function restoreInline() {
     if (dialog.open) return;

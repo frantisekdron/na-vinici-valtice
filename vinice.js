@@ -166,7 +166,7 @@ function drawGallery() {
     const room = roomChoices[index].textContent;
     const image = button.querySelector('img');
     image.alt = room + ' · Byt ' + flat + ' · ' + label;
-    const name = 'byt-' + flat + '-' + button.dataset.room + '.webp' + (flat === 3 ? '?v=j3final' : '');
+    const name = 'byt-' + flat + '-' + button.dataset.room + '.webp' + '?v=okna1130';
     const original = 'assets/interiery/' + name;
     image.srcset = 'assets/nahledy/' + name + ' 640w, ' + original + ' 1600w';
     image.src = original;

@@ -1,0 +1,173 @@
+{
+  "1": [
+    {
+      "id": "vstup",
+      "floor": "np",
+      "yaw": 90
+    },
+    {
+      "id": "pokoj-10",
+      "floor": "np",
+      "yaw": -100
+    },
+    {
+      "id": "pokoj-13",
+      "floor": "np",
+      "yaw": 125
+    },
+    {
+      "id": "pokoj-12",
+      "floor": "np",
+      "yaw": 80
+    },
+    {
+      "id": "schodiste",
+      "floor": "np",
+      "yaw": 0
+    },
+    {
+      "id": "hala",
+      "floor": "pp",
+      "yaw": 180
+    },
+    {
+      "id": "koupelna",
+      "floor": "pp",
+      "yaw": -135
+    },
+    {
+      "id": "kuchyn",
+      "floor": "pp",
+      "yaw": 160
+    },
+    {
+      "id": "jidelna",
+      "floor": "pp",
+      "yaw": 115
+    },
+    {
+      "id": "obyvak",
+      "floor": "pp",
+      "yaw": 45
+    },
+    {
+      "id": "terasa",
+      "floor": "pp",
+      "yaw": 90
+    }
+  ],
+  "2": [
+    {
+      "id": "vstup",
+      "floor": "np",
+      "yaw": 90
+    },
+    {
+      "id": "pokoj-10",
+      "floor": "np",
+      "yaw": -100
+    },
+    {
+      "id": "pokoj-15",
+      "floor": "np",
+      "yaw": 125
+    },
+    {
+      "id": "pokoj-12",
+      "floor": "np",
+      "yaw": 80
+    },
+    {
+      "id": "schodiste",
+      "floor": "np",
+      "yaw": 0
+    },
+    {
+      "id": "hala",
+      "floor": "pp",
+      "yaw": 180
+    },
+    {
+      "id": "koupelna",
+      "floor": "pp",
+      "yaw": -135
+    },
+    {
+      "id": "kuchyn",
+      "floor": "pp",
+      "yaw": 160
+    },
+    {
+      "id": "jidelna",
+      "floor": "pp",
+      "yaw": 115
+    },
+    {
+      "id": "obyvak",
+      "floor": "pp",
+      "yaw": 45
+    },
+    {
+      "id": "terasa",
+      "floor": "pp",
+      "yaw": 90
+    }
+  ],
+  "3": [
+    {
+      "id": "vstup",
+      "floor": "np",
+      "yaw": 90
+    },
+    {
+      "id": "pokoj-10",
+      "floor": "np",
+      "yaw": -80
+    },
+    {
+      "id": "pokoj-13",
+      "floor": "np",
+      "yaw": 55
+    },
+    {
+      "id": "pokoj-12",
+      "floor": "np",
+      "yaw": 100
+    },
+    {
+      "id": "schodiste",
+      "floor": "np",
+      "yaw": -180
+    },
+    {
+      "id": "hala",
+      "floor": "pp",
+      "yaw": 0
+    },
+    {
+      "id": "koupelna",
+      "floor": "pp",
+      "yaw": -45
+    },
+    {
+      "id": "kuchyn",
+      "floor": "pp",
+      "yaw": 20
+    },
+    {
+      "id": "jidelna",
+      "floor": "pp",
+      "yaw": 65
+    },
+    {
+      "id": "obyvak",
+      "floor": "pp",
+      "yaw": 135
+    },
+    {
+      "id": "terasa",
+      "floor": "pp",
+      "yaw": 90
+    }
+  ]
+}

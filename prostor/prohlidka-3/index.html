@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="tours/demo/branding/favicon.png">
 <meta name="theme-color" content="#24221f">
 <title>Na Vinici · byt 3</title>
 <meta name="robots" content="noindex, nofollow">
-<style>:root{color-scheme:dark;--bg:#24221f;--fg:#f3ecdf}html,body{color:var(--fg);background:var(--bg);height:100%;margin:0;overflow:hidden}#app{position:fixed;inset:0}.navrat{position:fixed;z-index:90;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 12px system-ui;color:white;background:#28251f;padding:7px 13px;border:1px solid #8c826f;border-radius:24px;text-decoration:none}.navrat:focus-visible{outline:3px solid #f1c988}@media(max-height:480px){.navrat{left:8px;transform:none}}body:has(canvas) .navrat{display:none}</style>
+<style>:root{color-scheme:dark;--bg:#24221f;--fg:#f3ecdf}html,body{color:var(--fg);background:var(--bg);height:100%;margin:0;overflow:hidden}#app{position:fixed;inset:0}.navrat{position:fixed;z-index:90;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 12px system-ui;color:white;background:#28251f;padding:7px 13px;border:1px solid #8c826f;border-radius:24px;text-decoration:none}.navrat:focus-visible{outline:3px solid #f1c988}@media(max-height:480px){.navrat{left:8px;transform:none}}body:has(canvas) .navrat{display:none}#panorama-link{position:fixed;z-index:91;right:10px;bottom:max(9px,env(safe-area-inset-bottom));padding:7px 11px;border:1px solid #c3b392;border-radius:20px;background:#25352b;color:#fff3d7;font:600 12px system-ui;text-decoration:none}body:has(.fdp-root canvas):not(:has(.fdp-intro:not([hidden]))):not(:has(.fdp-loading:not([hidden]))):not(:has(.fdp-fatal)) #panorama-link{display:none}</style>
 <link rel="stylesheet" crossorigin href="../engine/index-B4swSKYj.css">
 <script>
 /* Direct visits return to the apartment list. Model entries return to its entrance. */
@@ -24,10 +25,12 @@ if (!current.searchParams.has('zpet')) {
 history.replaceState(null, '', current);
 </script>
 <script type="importmap">{"imports":{"../engine/index-DtVO_4_e.js":"../engine/index-DtVO_4_e.js?v=20261129.2"}}</script>
-<script type="module" crossorigin src="../engine/index-DtVO_4_e.js?v=20261129.2"></script>
+<script id="tour-engine" type="module" crossorigin src="../engine/index-DtVO_4_e.js?v=20261129.2"></script>
 </head>
 <body>
 <div id="app"></div><a class="navrat" href="../../?byt=3#byty">← Přehled bytů</a>
+<a id="panorama-link" data-flat="3" href="../panorama/?byt=3">360° po místnostech</a>
+<script src="../tour-recovery.js"></script>
 <noscript>Pro zobrazení prohlídky prosím povolte JavaScript.</noscript>
 </body>
 </html>

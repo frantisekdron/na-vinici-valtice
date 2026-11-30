@@ -141,8 +141,10 @@
   let flightRequest;
   let flight;
   let flightUrl;
+  let playbackTimeout;
 
   function stopFlight() {
+    clearTimeout(playbackTimeout);
     flightRequest?.abort();
     flightRequest = null;
     if (flight) {
@@ -158,7 +160,7 @@
   async function loadFlight(src) {
     const controller = new AbortController();
     flightRequest = controller;
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const timeout = setTimeout(() => controller.abort(), 10000);
     try {
       const response = await fetch(src, {signal:controller.signal});
       if (!response.ok) return null;
@@ -269,13 +271,13 @@
       return;
     }
     if (token !== revision) return;
-    const clip = await pendingClip;
-    if (token !== revision) return;
-    orbitButton.disabled = false;
     const previous = get('flat-preview');
     image.id = previous.id;
     previous.replaceWith(image);
     flatStage.hidden = false;
+    const clip = await pendingClip;
+    if (token !== revision) return;
+    orbitButton.disabled = false;
     get('orbit-status').textContent = '';
     hasArrivalFilm = Boolean(clip);
     mediaFinished = !clip;
@@ -283,11 +285,12 @@
       image.after(clip);
       clip.addEventListener('ended', () => {
         if (flight !== clip) return;
+        clearTimeout(playbackTimeout);
         mediaFinished = true;
         mountModel();
         revealInterior();
       }, {once:true});
-      clip.play().catch(() => {
+      function skipFlight() {
         if (flight !== clip) return;
         mediaFinished = true;
         hasArrivalFilm = false;
@@ -295,7 +298,10 @@
         mountModel();
         if (liveState === 'ready') requestEntry(false);
         else revealInterior();
-      });
+      }
+      clip.addEventListener('error', skipFlight, {once:true});
+      playbackTimeout = setTimeout(skipFlight, (clip.duration || 4) * 1000 + 5000);
+      clip.play().catch(skipFlight);
     }
     if (clip) {
       // Keep WebGL setup off the playback thread. Warm the files while the native video plays.
@@ -342,7 +348,7 @@
     const {flat, floor} = selection;
     const embed = document.createElement('iframe');
     embed.title = '3D prohlídka bytu ' + flat + ', 1. ' + floor.toUpperCase();
-    embed.src = 'prostor/pudorys/?v=vstup2&byt=' + flat + '&podlazi=' + floor + '&uvod=0&zarizeni=1';
+    embed.src = 'prostor/pudorys/?v=prohlidky3d&byt=' + flat + '&podlazi=' + floor + '&uvod=0&zarizeni=1';
     mount.append(embed);
     liveState = 'loading';
     orbitTimeout = setTimeout(orbitError, 55000);
@@ -372,6 +378,7 @@
     if (!selection) return;
     stopFlight();
     stopTransitions();
+    const staticPlan = liveState === 'panorama';
     stopOrbit();
     intention = 'orbit';
     mediaFinished = true;
@@ -379,6 +386,11 @@
     orbitButton.hidden = true;
     enterButton.hidden = false;
     get('flat-plan-name').textContent = 'Byt ' + selection.flat + ' · 3D půdorys';
+    if (staticPlan) {
+      liveState = 'static-plan';
+      get('orbit-status').textContent = 'Vyberte vstup do podlaží pro návrat do prohlídky 360°.';
+      return;
+    }
     get('orbit-status').textContent = 'Načítání otočného modelu…';
     mountModel();
   }
@@ -392,24 +404,48 @@
     orbitButton.hidden = false;
     orbitButton.textContent = 'Půdorys shora';
     get('orbit-status').textContent = 'Vstup do podlaží…';
-    if (liveState === 'ready') requestEntry(reduced.matches);
+    if (liveState === 'static-plan') openPanorama();
+    else if (liveState === 'ready') requestEntry(reduced.matches);
     else mountModel();
   }
   enterButton.addEventListener('click', enterFromPlan);
   get('flat-stage').addEventListener('click', () => {
     if (intention === 'orbit' && !mount.querySelector('.ready')) enterFromPlan();
   });
-  function orbitError() {
+  function openPanorama() {
+    if (!selection) return;
     stopOrbit();
-    liveState = 'error';
-    get('orbit-status').textContent = 'Živé ovládání se nepodařilo načíst. Použijte odkaz na plnou prohlídku bytu.';
-    if (intention === 'orbit') enterButton.hidden = false;
+    stopFlight();
+    flatStage.hidden = false;
+    intention = 'inside';
+    const embed = document.createElement('iframe');
+    embed.title = 'Prohlídka 360° · Byt ' + selection.flat;
+    embed.src = 'prostor/panorama/?byt=' + selection.flat + '&podlazi=' + selection.floor;
+    embed.classList.add('ready');
+    mount.append(embed);
+    liveState = 'panorama-loading';
+    get('orbit-status').textContent = 'Načítání panoramatické prohlídky…';
+  }
+  function orbitError() {
+    if (intention === 'orbit') {
+      stopOrbit();
+      liveState = 'static-plan';
+      orbitButton.hidden = true;
+      enterButton.hidden = false;
+      get('orbit-status').textContent = 'Z půdorysu můžete vstoupit do prohlídky 360°.';
+    } else openPanorama();
   }
   window.addEventListener('message', event => {
     const embed = mount.firstElementChild;
     if (!embed || event.source !== embed.contentWindow || event.origin !== location.origin ||
         event.data?.type !== 'na-vinici-plan') return;
     const state = event.data.state;
+    if (state === 'panorama' && (liveState === 'panorama-loading' || liveState === 'panorama')) {
+      liveState = 'panorama';
+      get('flat-plan-name').textContent = 'Byt ' + selection.flat + ' · ' + (selection.floor === 'pp' ? 'zahradní podlaží' : 'vstupní podlaží');
+      get('orbit-status').textContent = 'Prohlídka 360°. Tažením se rozhlédnete, šipkami vedle názvu změníte místnost.';
+      return;
+    }
     if (state === 'error') { orbitError(); return; }
     if (!['ready','inside','flying'].includes(state)) return;
     clearTimeout(orbitTimeout);

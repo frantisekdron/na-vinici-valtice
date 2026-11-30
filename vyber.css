@@ -294,3 +294,16 @@ body:has(#house-dialog[open]) { overflow: hidden; }
 @media (min-width: 1101px) {
   .hero-copy { padding-block: clamp(40px, 4vw, 86px); }
 }
+
+.walk-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.walk-links a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; min-height: 48px; color: #fff4d8; border: 1px solid #afac8b; border-radius: 3px; }
+.walk-links a:is(:hover,:focus-visible) { background: #374c39; border-color: #fff0cf; }
+.walk-links a::before, #tour-choice::before, #model-tour-link::before, #sheet-enter::after, .walk-photo .model-symbol {
+  content: "3D"; display: inline-grid; place-items: center; width: 34px; height: 37px;
+  background: #efdbac; color: #293a2d; clip-path: polygon(50% 0,98% 23%,98% 77%,50% 100%,2% 77%,2% 23%);
+  font: 750 15px/1 var(--sans); letter-spacing: -.04em;
+}
+#tour-choice::before, #model-tour-link::before { width: 27px; height: 30px; margin-right: 6px; vertical-align: middle; background: var(--wine); color: #fff8e1; font-size: 12px; }
+#sheet-enter { position: relative; }
+#sheet-enter::after { position: absolute; right: 4px; bottom: 4px; background: var(--wine); color: #fff8e1; }
+.walk-photo .model-symbol { width: clamp(64px,7vw,96px); height: clamp(70px,7.6vw,104px); border-radius: 0; font-size: clamp(28px,3vw,42px); }

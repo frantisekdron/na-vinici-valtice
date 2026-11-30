@@ -20,6 +20,9 @@ async function openModel() {
   const manifest = {version:1, source:'demo', title, units:'m', apartment, spawn, settings, lightmap};
   const viewer = new ApartmentViewer(root, manifest, {baseUrl:base.href, ui:false, keyboardScope:'window'});
   addEventListener('pagehide', () => viewer.handle.destroy(), {once:true});
+  viewer.canvas.addEventListener('webglcontextlost', () => {
+    parent.postMessage({type:'na-vinici-plan', state:'error'}, location.origin);
+  }, {once:true});
   await viewer.handle.ready;
   viewer.setMode('dollhouse', {cut:true});
   const number = apartment.levels.findIndex(item => item.id === '1' + level);
